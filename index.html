@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gallo">
+<meta name="theme-color" content="#151233">
+<title>Gallo Alarm</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐓</text></svg>">
+<style>
+:root{--bg:#151233;--card:#221e4a;--line:#37316b;--ink:#f7f4ff;--mute:#a9a3cf;--sun:#ff8a3d;--red:#ff4d5e;--ok:#4fd69c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif;padding-bottom:90px}
+main{max-width:520px;margin:auto;padding:20px 16px}
+h1{font-size:22px}h2{font-size:16px;margin:22px 0 10px}
+.mute{color:var(--mute);font-size:14px}
+.clock{font-size:clamp(56px,18vw,92px);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.center{text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+button,input,select{font:inherit;color:var(--ink);border-radius:12px;border:1px solid var(--line);background:#2c2760;padding:12px 14px}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.4}
+.primary{background:var(--sun);border-color:var(--sun);color:#1d0d00}
+.wide{width:100%;margin-top:10px}
+.small{padding:7px 11px;font-size:14px}
+input,select{width:100%}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.big-time{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums}
+.off .big-time{opacity:.4}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--sun)}
+.days{display:flex;gap:5px}.days button{flex:1;padding:10px 0}.days .on,.seg .on{background:var(--sun);color:#1d0d00}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1b1740;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mute)}nav button.on{color:var(--sun)}
+.overlay{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:10;padding:24px 16px}
+.overlay>div{max-width:480px;margin:auto}
+#ring.loud{animation:flash 1s infinite}
+@keyframes flash{50%{background:#4a1230}}
+@media(prefers-reduced-motion:reduce){#ring.loud{animation:none}}
+[hidden]{display:none!important}
+.tiles{display:grid;gap:8px;margin:14px 0}.tiles button{aspect-ratio:1;padding:0}.tiles .lit{background:var(--sun)}.tiles .bad{background:var(--red)}
+video,.preview{width:100%;border-radius:16px;background:#000;margin:10px 0;max-height:52vh;object-fit:cover}
+.bar{height:14px;background:#0c0a22;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .15s}
+.count{font-size:72px;font-weight:800;text-align:center}
+.quote{font-size:20px;background:var(--card);border-radius:14px;padding:14px;margin:12px 0;user-select:none;-webkit-user-select:none}
+</style>
+</head>
+<body>
+
+<main id="tab-alarms">
+  <div class="row"><h1>🐓 Gallo</h1><span class="mute" id="date"></span></div>
+  <div class="clock" id="clock">--:--</div>
+  <p class="center mute" id="next"></p>
+  <button class="primary wide" id="night">🌙 Start night mode</button>
+  <p class="mute center" id="nightState">Tap before sleeping so sound, sensors and screen stay ready.</p>
+  <h2>Alarms</h2>
+  <div id="list"></div>
+  <button class="wide" id="add">＋ New alarm</button>
+</main>
+
+<main id="tab-sleep" hidden>
+  <h1>Sleep</h1>
+  <h2>Bedtime reminder</h2>
+  <div class="card"><input type="time" id="bedtime"><p class="mute">Works while Gallo is open. Leave empty to turn off.</p></div>
+  <h2>Sleep sounds</h2>
+  <div class="card">
+    <div class="row seg" id="sounds"><button data-s="rain">Rain</button><button data-s="white">White</button><button data-s="brown">Deep</button><button data-s="waves">Waves</button></div>
+    <label>Volume</label><input type="range" id="sleepVol" min="0" max="1" step="0.05" value="0.3">
+    <label>Stop after</label><select id="sleepTimer"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="0">Until the alarm</option></select>
+    <button class="wide" id="sleepStop">Stop sound</button>
+  </div>
+  <h2>Snore tracking</h2>
+  <div class="card">
+    <p class="mute">Listens through the microphone and counts snore-like noises. Audio is never recorded or sent. It is a rough estimate, not a medical test.</p>
+    <button class="wide" id="snore">Start listening</button>
+    <div class="bar"><i id="level"></i></div>
+    <p id="snoreInfo" class="mute"></p>
+  </div>
+</main>
+
+<main id="tab-log" hidden>
+  <h1>Wake-up log</h1>
+  <div id="log"></div>
+</main>
+
+<nav>
+  <button data-tab="alarms" class="on">⏰<br>Alarms</button>
+  <button data-tab="sleep">🌙<br>Sleep</button>
+  <button data-tab="log">📈<br>Log</button>
+</nav>
+
+<div class="overlay" id="editor" hidden><div>
+  <h1>Alarm</h1>
+  <label>Time</label><input type="time" id="eTime">
+  <label>Name</label><input id="eLabel" maxlength="40" placeholder="Work, gym...">
+  <label>Repeat (none = once)</label><div class="days" id="eDays"></div>
+  <label>Mission to turn it off</label>
+  <select id="eMission">
+    <option value="math">🧮 Math problems</option><option value="memory">🧠 Memory tiles</option><option value="typing">⌨️ Typing</option>
+    <option value="shake">📳 Shake the phone</option><option value="steps">🚶 Walk steps</option><option value="squats">🏋️ Squats</option>
+    <option value="photo">📷 Photo of a spot</option><option value="code">🔳 Scan barcode / QR</option>
+  </select>
+  <div id="eSetup"></div>
+  <label>Difficulty</label><select id="eLevel"><option value="1">Easy</option><option value="2" selected>Medium</option><option value="3">Hard</option></select>
+  <label>Sound</label><select id="eSound"><option value="siren">Siren</option><option value="klaxon">Klaxon</option><option value="beeps">Sharp beeps</option><option value="rooster">Rooster</option></select>
+  <label>Volume ramp</label><select id="eRamp"><option value="0">Full blast at once</option><option value="30">Rise over 30 seconds</option></select>
+  <label>Snoozes allowed (5 min each)</label><select id="eSnooze"><option value="0">None</option><option value="1">1</option><option value="2">2</option></select>
+  <label>Wake-up check after dismissing</label><select id="eCheck"><option value="0">Off</option><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option></select>
+  <button class="primary wide" id="save">Save alarm</button>
+  <button class="wide" id="test">▶ Test it now</button>
+  <button class="wide" id="del">Delete</button>
+  <button class="wide" id="cancel">Cancel</button>
+</div></div>
+
+<div class="overlay" id="ring" hidden><div class="center">
+  <div class="clock" id="ringClock"></div>
+  <h1 id="ringLabel"></h1>
+  <p class="mute" id="ringHint"></p>
+  <div id="stage"></div>
+</div></div>
+
+<div class="overlay" id="check" hidden><div class="center">
+  <h1>Still awake?</h1>
+  <p class="mute">Confirm before the countdown ends or the alarm comes back.</p>
+  <div class="count" id="checkLeft"></div>
+  <button class="primary wide" id="awake">I'm up ☀️</button>
+</div></div>
+
+<div class="overlay" id="cam" hidden><div class="center">
+  <h1>Set it up</h1><p class="mute" id="camHint"></p>
+  <div id="camStage"></div>
+  <button class="wide" id="camClose">Cancel</button>
+</div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('gallo.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('gallo.'+k,JSON.stringify(v));return true}catch(e){return false}}};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+const NAMES={math:'Math',memory:'Memory',typing:'Typing',shake:'Shake',steps:'Steps',squats:'Squats',photo:'Photo',code:'Barcode'};
+
+let alarms=store.get('alarms',[]);
+let ringing=null;           // {alarm, started, snoozes, test}
+let pending=store.get('pending',[]); // snoozes and wake-up checks: {type, at, alarm, snoozes}
+let cleanup=[];             // stops cameras, sensors and timers of the current mission
+
+/* ---------- scheduling ---------- */
+function nextTime(a,from=Date.now()){
+  const [h,m]=a.time.split(':').map(Number);
+  for(let i=0;i<8;i++){
+    const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);
+    if(d.getTime()>from&&(!a.days.length||a.days.includes(d.getDay())))return d.getTime();
+  }
+}
+const saveAll=()=>{const ok=store.set('alarms',alarms);store.set('pending',pending);return ok};
+
+function render(){
+  alarms.sort((a,b)=>a.time.localeCompare(b.time));
+  $('list').innerHTML=alarms.map(a=>`<div class="card row ${a.on?'':'off'}" data-id="${a.id}">
+    <div style="flex:1;cursor:pointer" data-edit><div class="big-time">${a.time}</div>
+    <div class="mute">${esc(a.label||'Alarm')} · ${NAMES[a.mission]} · ${a.days.length?a.days.map(d=>DAYS[d]).join(' '):'Once'}</div></div>
+    <input type="checkbox" aria-label="Alarm on" ${a.on?'checked':''}></div>`).join('')||'<p class="mute">No alarms yet.</p>';
+  const log=store.get('log',[]);
+  $('log').innerHTML=log.map(l=>`<div class="card"><div class="row"><b>${esc(l.when)}</b><span>${l.secs}s to get up</span></div><div class="mute">${esc(l.what)}</div></div>`).join('')||'<p class="mute">Your wake-ups will show here.</p>';
+  tick();
+}
+$('list').onclick=e=>{
+  const card=e.target.closest('[data-id]');if(!card)return;
+  const a=alarms.find(x=>x.id===card.dataset.id);
+  if(e.target.type==='checkbox'){a.on=e.target.checked;a.next=nextTime(a);
+    if(!a.on)pending=pending.filter(p=>p.alarm.id!==a.id);
+    saveAll();render();}
+  else if(e.target.closest('[data-edit]'))edit(a);
+};
+
+function tick(){
+  const now=Date.now(),d=new Date(now);
+  $('clock').textContent=$('ringClock').textContent=hhmm(d);
+  $('date').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  const soon=alarms.filter(a=>a.on).map(a=>a.next).concat(pending.map(p=>p.at)).sort((a,b)=>a-b)[0];
+  if(soon){const m=Math.max(1,Math.ceil((soon-now)/60000));$('next').textContent=`Next ring in ${Math.floor(m/60)}h ${m%60}m`}
+  else $('next').textContent='No alarm set';
+
+  const bed=store.get('bed','');
+  if(bed&&hhmm(d)===bed&&store.get('bedDone','')!==d.toDateString()){store.set('bedDone',d.toDateString());notify('Bedtime 🌙','Time to wind down.')}
+
+  if(ringing)return;
+  for(const a of alarms){
+    if(!a.on||now<a.next)continue;
+    const late=now-a.next;
+    if(a.days.length)a.next=nextTime(a,now);else a.on=false;
+    saveAll();render();
+    if(late<3600000){ring(a);return}
+    notify('Missed alarm',a.time+' did not ring because Gallo was closed or asleep.');
+  }
+  const i=pending.findIndex(p=>now>=p.at);
+  if(i>=0){
+    const p=pending[i];
+    if(p.type==='snooze'){pending.splice(i,1);saveAll();ring(p.alarm,{snoozes:p.snoozes})}
+    else{ // wake-up check
+      const left=Math.ceil((p.at+60000-now)/1000);
+      if(left<=0){pending.splice(i,1);saveAll();$('check').hidden=true;ring(p.alarm,{snoozes:99})}
+      else{if($('check').hidden){$('check').hidden=false;notify('Still awake?','Open Gallo and confirm.')}$('checkLeft').textContent=left}
+    }
+  }
+}
+setInterval(tick,1000);
+$('awake').onclick=()=>{pending=pending.filter(p=>!(p.type==='check'&&Date.now()>=p.at));saveAll();$('check').hidden=true;tick()};
+
+/* ---------- audio ---------- */
+let ac,alarmNodes,sleepNodes,sleepTimeout;
+function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();return ac}
+function startAlarmSound(kind,ramp){
+  stopSleep();stopSnore();
+  const c=audio(),out=c.createGain(),comp=c.createDynamicsCompressor();
+  out.connect(comp);comp.connect(c.destination);
+  out.gain.setValueAtTime(ramp?0.05:1,c.currentTime);
+  if(ramp)out.gain.linearRampToValueAtTime(1,c.currentTime+ramp);
+  const play=()=>{
+    const t=c.currentTime;
+    const note=(f1,f2,at,dur,type='square')=>{
+      const o=c.createOscillator(),g=c.createGain();o.type=type;
+      o.frequency.setValueAtTime(f1,t+at);o.frequency.linearRampToValueAtTime(f2,t+at+dur);
+      g.gain.setValueAtTime(0.9,t+at);g.gain.setValueAtTime(0,t+at+dur);
+      o.connect(g);g.connect(out);o.start(t+at);o.stop(t+at+dur);
+    };
+    if(kind==='siren'){note(600,1600,0,.6,'sawtooth');note(1600,600,.6,.6,'sawtooth')}
+    else if(kind==='klaxon'){for(const at of[0,.6]){note(440,440,at,.45);note(466,466,at,.45)}}
+    else if(kind==='rooster'){[[700,900,0,.15],[800,1000,.2,.15],[900,1300,.4,.2],[1300,800,.65,.5]].forEach(n=>note(...n,'sawtooth'))}
+    else for(let i=0;i<4;i++)note(2400,2400,i*.18,.1);
+    navigator.vibrate&&navigator.vibrate([500,200,500]);
+  };
+  play();alarmNodes={out,timer:setInterval(play,1250)};
+}
+function stopAlarmSound(){if(alarmNodes){clearInterval(alarmNodes.timer);alarmNodes.out.disconnect();alarmNodes=null}navigator.vibrate&&navigator.vibrate(0)}
+
+function startSleep(kind){
+  stopSleep();const c=audio(),len=c.sampleRate*4,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+  let last=0;
+  for(let i=0;i<len;i++){
+    const w=Math.random()*2-1;
+    if(kind==='white')d[i]=w*.35;
+    else if(kind==='rain')d[i]=w*.2+(Math.random()<.0008?w*.8:0);
+    else{last=(last+.02*w)/1.02;d[i]=last*3}
+  }
+  const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  src.buffer=buf;src.loop=true;f.type='lowpass';f.frequency.value=kind==='rain'?5000:kind==='waves'?900:12000;
+  g.gain.value=$('sleepVol').value;src.connect(f);f.connect(g);
+  let tail=g,lfo;
+  if(kind==='waves'){tail=c.createGain();tail.gain.value=.6;lfo=c.createOscillator();const amt=c.createGain();lfo.frequency.value=.11;amt.gain.value=.4;lfo.connect(amt);amt.connect(tail.gain);g.connect(tail);lfo.start()}
+  tail.connect(c.destination);src.start();sleepNodes={src,g,tail,lfo};
+  const mins=+$('sleepTimer').value;if(mins)sleepTimeout=setTimeout(stopSleep,mins*60000);
+  [...$('sounds').children].forEach(b=>b.classList.toggle('on',b.dataset.s===kind));
+}
+function stopSleep(){
+  clearTimeout(sleepTimeout);
+  if(sleepNodes){sleepNodes.src.stop();sleepNodes.lfo&&sleepNodes.lfo.stop();sleepNodes.tail.disconnect();sleepNodes=null}
+  [...$('sounds').children].forEach(b=>b.classList.remove('on'));
+}
+$('sounds').onclick=e=>{if(e.target.dataset.s)startSleep(e.target.dataset.s)};
+$('sleepVol').oninput=e=>{if(sleepNodes)sleepNodes.g.gain.value=e.target.value};
+$('sleepStop').onclick=stopSleep;
+
+/* ---------- snore tracking ---------- */
+let mic;
+async function startSnore(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const c=audio(),src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount),hz=c.sampleRate/an.fftSize;
+    let base=20,since=0,count=0,times=[];
+    const timer=setInterval(()=>{
+      an.getByteFrequencyData(data);
+      const lo=Math.floor(60/hz),hi=Math.ceil(500/hz);let s=0;for(let i=lo;i<hi;i++)s+=data[i];s/=hi-lo;
+      $('level').style.width=Math.min(100,s/1.8)+'%';
+      if(sleepNodes){$('snoreInfo').textContent='Paused while a sleep sound plays.';since=0;return}
+      const loud=s>base+28;
+      if(loud){since=since||Date.now()}
+      else{base=base*.97+s*.03;const dur=Date.now()-since;if(since&&dur>350&&dur<3500){count++;times.push(hhmm(new Date()))}since=0}
+      $('snoreInfo').textContent=`${count} snore-like sounds`+(times.length?` · latest ${times[times.length-1]}`:'');
+      store.set('snore',{count,date:new Date().toLocaleDateString('en-GB')});
+    },100);
+    mic={stream,timer,src};$('snore').textContent='Stop listening';
+  }catch(e){$('snoreInfo').textContent='Microphone not available. Allow it, and open Gallo from an https address.'}
+}
+function stopSnore(){if(!mic)return;clearInterval(mic.timer);mic.stream.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null;$('snore').textContent='Start listening';$('level').style.width=0}
+$('snore').onclick=()=>mic?stopSnore():startSnore();
+
+/* ---------- permissions, wake lock, notifications ---------- */
+let lock,armed=false;
+async function keepAwake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(armed)keepAwake();if(ac)ac.resume();tick()}});
+async function motionPermission(){
+  const D=window.DeviceMotionEvent;if(!D)return false;
+  if(D.requestPermission){try{return await D.requestPermission()==='granted'}catch(e){return false}}
+  return true;
+}
+function notify(title,body){try{if(Notification.permission==='granted')new Notification(title,{body,silent:true})}catch(e){}}
+$('night').onclick=async()=>{
+  audio();armed=true;
+  await motionPermission();
+  try{window.Notification&&Notification.requestPermission()}catch(e){}
+  await keepAwake();
+  const o=audio().createOscillator(),g=ac.createGain();g.gain.value=.15;o.frequency.value=660;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25);
+  $('night').textContent='🌙 Night mode on';
+  $('nightState').textContent=(lock?'Screen will stay on. ':'Turn off auto-lock on your phone. ')+'Keep Gallo open, plug in the charger, volume up.';
+};
+
+/* ---------- ringing ---------- */
+function ring(alarm,opts={}){
+  ringing={alarm,started:Date.now(),snoozes:opts.snoozes||0,test:!!opts.test};
+  if(!opts.test)store.set('ringing',{alarm,snoozes:ringing.snoozes});
+  $('editor').hidden=$('cam').hidden=$('check').hidden=true;runCleanup();
+  $('ring').hidden=false;$('ring').classList.add('loud');
+  $('ringLabel').textContent=alarm.label||'Wake up!';
+  startAlarmSound(alarm.sound,alarm.ramp);keepAwake();notify('⏰ '+(alarm.label||'Wake up!'),'Open Gallo and finish your mission.');
+  intro();
+}
+function intro(){
+  runCleanup();const a=ringing.alarm,left=a.snooze-ringing.snoozes;
+  $('ringHint').textContent='';
+  $('stage').innerHTML=`<button class="primary wide" id="go">Start mission: ${NAMES[a.mission]}</button>`+
+    (left>0?`<button class="wide" id="zz">Snooze 5 min (${left} left)</button>`:'')+
+    (ringing.test?'<button class="wide" id="endTest">End test</button>':'');
+  $('go').onclick=async()=>{
+    audio();
+    if(!alarmNodes)startAlarmSound(a.sound,0);
+    if(['shake','steps','squats'].includes(a.mission)&&!await motionPermission())return fallback('Motion sensor access was refused.');
+    missions[a.mission](a.level);
+  };
+  if(left>0)$('zz').onclick=()=>{pending.push({type:'snooze',at:Date.now()+300000,alarm:a,snoozes:ringing.snoozes+1});silence();saveAll();tick()};
+  if(ringing.test)$('endTest').onclick=silence;
+}
+function runCleanup(){cleanup.forEach(f=>f());cleanup=[]}
+function silence(){runCleanup();stopAlarmSound();$('ring').hidden=true;ringing=null;store.set('ringing',null)}
+function done(){
+  const r=ringing,secs=Math.round((Date.now()-r.started)/1000);
+  silence();
+  if(!r.test){
+    const log=store.get('log',[]),sn=store.get('snore',null);
+    log.unshift({when:new Date().toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),secs,
+      what:`${r.alarm.label||'Alarm'} · ${NAMES[r.alarm.mission]} · snoozes: ${r.snoozes%99}`+(sn?` · snore-like sounds: ${sn.count}`:'')});
+    store.set('log',log.slice(0,30));store.set('snore',null);
+    if(r.alarm.check){pending.push({type:'check',at:Date.now()+r.alarm.check*60000,alarm:r.alarm});saveAll()}
+  }
+  render();
+}
+/* If a camera or sensor fails, the user gets a hard math mission instead of being stuck. */
+function fallback(why){runCleanup();missions.math(3,why+' Solve these instead.')}
+function addFallbackButton(seconds){
+  const t=setTimeout(()=>{const b=document.createElement('button');b.className='wide';b.textContent='Not working? Do hard math instead';b.onclick=()=>fallback('Switched mission.');$('stage').appendChild(b)},seconds*1000);
+  cleanup.push(()=>clearTimeout(t));
+}
+
+/* ---------- missions ---------- */
+const QUOTES=['I am getting out of bed now and starting my day.','Small steps every morning build the life I want.','My future self will thank me for standing up today.','The snooze button has never finished a single goal.','Feet on the floor, curtains open, water first.','Today counts, and I am awake enough to use it.'];
+const missions={
+  math(level,note=''){
+    const total=level+2;let n=0,ans;
+    $('ringHint').textContent=note;
+    $('stage').innerHTML=`<p class="mute" id="prog"></p><div class="count" id="q" style="font-size:40px"></div><input id="a" inputmode="numeric" autocomplete="off" aria-label="Answer"><button class="primary wide" id="ok">Check</button>`;
+    const next=()=>{
+      let q;
+      if(level===1){const x=rnd(11,49),y=rnd(11,49);q=`${x} + ${y}`;ans=x+y}
+      else if(level===2){const x=rnd(12,29),y=rnd(3,9),z=rnd(11,60);q=`${x} × ${y} + ${z}`;ans=x*y+z}
+      else{const x=rnd(13,49),y=rnd(12,29),z=rnd(101,499);q=`${x} × ${y} + ${z}`;ans=x*y+z}
+      $('q').textContent=q;$('a').value='';$('a').focus();$('prog').textContent=`Problem ${n+1} of ${total}`;
+    };
+    const check=()=>{if($('a').value.trim()!==''&&Number($('a').value)===ans){if(++n===total)return done()}next()};
+    $('ok').onclick=check;$('a').onkeydown=e=>{if(e.key==='Enter')check()};next();
+  },
+  memory(level){
+    const size=level+2,lit=level*2+2,rounds=3;let round=0,target,found,timer;
+    $('stage').innerHTML=`<p class="mute" id="prog"></p><div class="tiles" id="grid" style="grid-template-columns:repeat(${size},1fr)"></div>`;
+    cleanup.push(()=>clearTimeout(timer));
+    const play=()=>{
+      target=new Set();while(target.size<lit)target.add(rnd(0,size*size-1));found=new Set();
+      $('grid').innerHTML=Array.from({length:size*size},(_,i)=>`<button data-i="${i}" aria-label="Tile ${i+1}" class="${target.has(i)?'lit':''}" disabled></button>`).join('');
+      $('prog').textContent=`Round ${round+1} of ${rounds}: memorise the orange tiles`;
+      timer=setTimeout(()=>{[...$('grid').children].forEach(b=>{b.className='';b.disabled=false});$('prog').textContent=`Round ${round+1} of ${rounds}: tap them`},2000+lit*150);
+    };
+    $('grid').onclick=e=>{
+      const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i;
+      if(target.has(i)){b.className='lit';found.add(i);if(found.size===lit){if(++round===rounds)return done();timer=setTimeout(play,500);[...$('grid').children].forEach(x=>x.disabled=true)}}
+      else{b.className='bad';[...$('grid').children].forEach(x=>x.disabled=true);timer=setTimeout(play,900)}
+    };
+    play();
+  },
+  typing(level){
+    const own=(store.get('goal','')||'').trim();
+    const pool=[...QUOTES].sort(()=>Math.random()-.5);
+    const list=(own?[own,...pool]:pool).slice(0,level);let n=0;
+    const norm=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').trim();
+    $('stage').innerHTML=`<p class="mute" id="prog"></p><div class="quote" id="q"></div><input id="a" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Type the sentence"><p class="mute" id="fb"></p>`;
+    const next=()=>{$('q').textContent=list[n];$('a').value='';$('prog').textContent=`Sentence ${n+1} of ${list.length}, typed exactly`};
+    $('a').onpaste=$('a').ondrop=e=>e.preventDefault();
+    $('a').oninput=()=>{const v=norm($('a').value),t=norm(list[n]);
+      $('fb').textContent=t.startsWith($('a').value.replace(/[‘’]/g,"'"))?'':'Check for a typo';
+      if(v===t){if(++n===list.length)return done();next()}};
+    next();$('a').focus();
+  },
+  shake(level){motion('Shake it hard!',level*30,(dev,now,s)=>{if(dev>10&&now-s.last>200){s.last=now;return true}})},
+  steps(level){motion('Walk with the phone in your hand',level*20,(dev,now,s)=>{s.f=(s.f||0)*.6+dev*.4;if(s.f>1.4&&!s.up&&now-s.last>350){s.up=true;s.last=now;return true}if(s.f<.6)s.up=false})},
+  squats(level){motion('Hold the phone to your chest and squat',level*5,(dev,now,s,signed)=>{s.f=(s.f||0)*.85+signed*.15;
+    if(s.f<-.9)s.down=now;if(s.f>.9&&s.down&&now-s.down<2500&&now-s.last>1500){s.last=now;s.down=0;return true}})},
+  photo(level){
+    const ref=ringing.alarm.photo;if(!ref)return fallback('No reference photo saved.');
+    $('stage').innerHTML=`<p class="mute">Go to your spot and match this photo</p><img class="preview" style="max-height:22vh" src="${ref.img}" alt="Reference"><video playsinline muted></video><button class="primary wide" id="snap">Take photo</button><p id="fb" class="mute"></p>`;
+    const v=$('stage').querySelector('video');addFallbackButton(60);
+    camera(v).catch(()=>fallback('Camera not available.'));
+    $('snap').onclick=()=>{
+      if(!v.videoWidth)return;
+      const score=similarity(ref.sig,signature(frame(v,64)));
+      if(score>=[.4,.5,.62][level-1])done();
+      else $('fb').textContent=`Not a match yet (${Math.max(0,Math.round(score*100))}%). Same place, same angle, lights on.`;
+    };
+  },
+  code(){
+    const want=ringing.alarm.code;if(!want)return fallback('No barcode saved.');
+    $('stage').innerHTML='<p class="mute">Go and scan your registered item</p><video playsinline muted></video><p id="fb" class="mute">Looking...</p>';
+    addFallbackButton(60);
+    scan($('stage').querySelector('video'),got=>{if(got===want){done();return true}$('fb').textContent='That is a different item.'}).catch(()=>fallback('Scanner not available.'));
+  }
+};
+
+function motion(text,goal,detect){
+  let n=0,got=false;const s={last:0};
+  $('stage').innerHTML=`<h2>${text}</h2><div class="count" id="n">0</div><p class="mute">of ${goal}</p><div class="bar"><i id="pb"></i></div>`;
+  const h=e=>{
+    const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;got=true;
+    const signed=Math.hypot(a.x,a.y,a.z)-9.81;
+    if(detect(Math.abs(signed),Date.now(),s,signed)){n++;$('n').textContent=n;$('pb').style.width=(100*n/goal)+'%';if(n>=goal)done()}
+  };
+  window.addEventListener('devicemotion',h);
+  const t=setTimeout(()=>{if(!got)fallback('This device sends no motion data.')},4000);
+  cleanup.push(()=>{window.removeEventListener('devicemotion',h);clearTimeout(t)});
+  addFallbackButton(90);
+}
+
+/* ---------- camera, photo matching, scanning ---------- */
+async function camera(video){
+  let stopped=false,stream;
+  cleanup.push(()=>{stopped=true;stream&&stream.getTracks().forEach(t=>t.stop())});
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+  if(stopped){stream.getTracks().forEach(t=>t.stop());return}
+  video.srcObject=stream;await video.play();
+}
+function frame(v,size){ // centred square crop
+  const c=document.createElement('canvas');c.width=c.height=size;const m=Math.min(v.videoWidth,v.videoHeight);
+  c.getContext('2d').drawImage(v,(v.videoWidth-m)/2,(v.videoHeight-m)/2,m,m,0,0,size,size);return c;
+}
+function signature(canvas){
+  const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.drawImage(canvas,0,0,32,32);
+  const d=x.getImageData(0,0,32,32).data,gray=[],col=[0,0,0];
+  for(let i=0;i<d.length;i+=4){gray.push(Math.round(.3*d[i]+.59*d[i+1]+.11*d[i+2]));for(let k=0;k<3;k++)col[k]+=d[i+k]}
+  const sum=col[0]+col[1]+col[2]||1;return{gray,col:col.map(v=>v/sum)};
+}
+const spread=g=>{const m=g.reduce((a,b)=>a+b,0)/g.length;return Math.sqrt(g.reduce((a,b)=>a+(b-m)**2,0)/g.length)};
+function similarity(a,b){
+  if(spread(b.gray)<12)return 0; // covered lens or blank wall
+  let best=0;
+  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+    const p=[],q=[];
+    for(let y=4;y<28;y++)for(let x=4;x<28;x++){p.push(a.gray[y*32+x]);q.push(b.gray[(y+dy)*32+x+dx])}
+    const mp=p.reduce((s,v)=>s+v,0)/p.length,mq=q.reduce((s,v)=>s+v,0)/q.length;
+    let n=0,dp=0,dq=0;p.forEach((v,i)=>{n+=(v-mp)*(q[i]-mq);dp+=(v-mp)**2;dq+=(q[i]-mq)**2});
+    best=Math.max(best,n/(Math.sqrt(dp*dq)||1));
+  }
+  const colour=a.col.reduce((s,v,i)=>s+Math.abs(v-b.col[i]),0);
+  return best-colour*.8;
+}
+let zxing;
+function loadZX(){return zxing=zxing||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>ok(window.ZXing);s.onerror=()=>{zxing=null;s.remove();no()};document.head.appendChild(s)})}
+async function scan(video,onCode){
+  let detect;
+  if('BarcodeDetector' in window){const bd=new BarcodeDetector();detect=async()=>(await bd.detect(video))[0]?.rawValue}
+  else{
+    const Z=await loadZX(),reader=new Z.MultiFormatReader(),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+    detect=async()=>{
+      c.width=video.videoWidth;c.height=video.videoHeight;if(!c.width)return;x.drawImage(video,0,0);
+      try{return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){}
+    };
+  }
+  let alive=true;cleanup.push(()=>alive=false);
+  await camera(video);
+  (async function loop(){
+    if(!alive)return;
+    try{const v=await detect();if(v&&alive&&onCode(v))return}catch(e){}
+    setTimeout(loop,300);
+  })();
+}
+
+/* ---------- editor ---------- */
+let draft;
+function edit(a){
+  draft=a?JSON.parse(JSON.stringify(a)):{id:Date.now().toString(36),time:'07:00',label:'',days:[1,2,3,4,5],mission:'math',level:2,sound:'siren',ramp:0,snooze:0,check:5,on:true};
+  $('eTime').value=draft.time;$('eLabel').value=draft.label;
+  for(const [el,k] of [['eMission','mission'],['eLevel','level'],['eSound','sound'],['eRamp','ramp'],['eSnooze','snooze'],['eCheck','check']])$(el).value=draft[k];
+  drawDays();setup();$('del').hidden=!a;$('editor').hidden=false;$('editor').scrollTop=0;
+}
+function drawDays(){$('eDays').innerHTML=DAYS.map((d,i)=>`<button data-d="${i}" class="${draft.days.includes(i)?'on':''}">${d}</button>`).join('')}
+$('eDays').onclick=e=>{const d=e.target.dataset.d;if(d==null)return;const n=+d;draft.days=draft.days.includes(n)?draft.days.filter(x=>x!==n):[...draft.days,n].sort();drawDays()};
+function setup(){
+  const m=$('eMission').value,box=$('eSetup');
+  if(m==='photo')box.innerHTML=(draft.photo?`<img class="preview" style="max-height:160px" src="${draft.photo.img}" alt="Saved spot">`:'')+'<button class="wide" id="reg">📷 Register photo of the spot</button>';
+  else if(m==='code')box.innerHTML=(draft.code?`<p class="mute">Saved code: ${esc(draft.code.slice(0,40))}</p>`:'')+'<button class="wide" id="reg">🔳 Scan the item to register</button>';
+  else if(m==='typing'){box.innerHTML='<label>Your own goal sentence (optional)</label><input id="goal" maxlength="140">';$('goal').value=store.get('goal','');$('goal').onchange=e=>store.set('goal',e.target.value)}
+  else box.innerHTML='';
+  if($('reg'))$('reg').onclick=()=>register(m);
+}
+$('eMission').onchange=setup;
+const closeCam=()=>{runCleanup();$('cam').hidden=true};
+$('camClose').onclick=closeCam;
+function register(type){
+  runCleanup();$('cam').hidden=false;
+  const fail=()=>$('camHint').textContent='Camera or scanner not available. Allow the camera and open Gallo from an https address.';
+  $('camStage').innerHTML='<video playsinline muted></video>'+(type==='photo'?'<button class="primary wide" id="shot">Save this view</button>':'');
+  const v=$('camStage').querySelector('video');
+  if(type==='photo'){
+    $('camHint').textContent='Pick a detailed spot away from your bed: the sink, the coffee machine.';
+    camera(v).catch(fail);
+    $('shot').onclick=()=>{
+      if(!v.videoWidth)return;
+      const sig=signature(frame(v,64));
+      if(spread(sig.gray)<18)return $('camHint').textContent='Too plain or too dark. Choose a spot with more detail.';
+      draft.photo={img:frame(v,240).toDataURL('image/jpeg',.7),sig};closeCam();setup();
+    };
+  }else{
+    $('camHint').textContent='Point at the barcode on your toothpaste or shampoo.';
+    scan(v,code=>{draft.code=code;closeCam();setup();return true}).catch(fail);
+  }
+}
+function read(){
+  Object.assign(draft,{time:$('eTime').value||'07:00',label:$('eLabel').value.trim(),mission:$('eMission').value,level:+$('eLevel').value,sound:$('eSound').value,ramp:+$('eRamp').value,snooze:+$('eSnooze').value,check:+$('eCheck').value});
+  if(draft.mission==='photo'&&!draft.photo){alert('Register the photo first.');return false}
+  if(draft.mission==='code'&&!draft.code){alert('Scan the item first.');return false}
+  return true;
+}
+$('save').onclick=()=>{
+  if(!read())return;audio();
+  draft.on=true;draft.next=nextTime(draft);
+  alarms=alarms.filter(a=>a.id!==draft.id).concat(draft);
+  pending=pending.filter(p=>p.alarm.id!==draft.id);
+  if(!saveAll())alert('This browser is not saving data. The alarm works only until you close the page.');
+  $('editor').hidden=true;render();
+};
+$('test').onclick=()=>{if(read())ring(JSON.parse(JSON.stringify(draft)),{test:true})};
+$('del').onclick=()=>{if(!confirm('Delete this alarm?'))return;alarms=alarms.filter(a=>a.id!==draft.id);pending=pending.filter(p=>p.alarm.id!==draft.id);saveAll();$('editor').hidden=true;render()};
+$('add').onclick=()=>edit();
+$('cancel').onclick=()=>$('editor').hidden=true;
+$('bedtime').value=store.get('bed','');
+$('bedtime').onchange=e=>store.set('bed',e.target.value);
+document.querySelector('nav').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['alarms','sleep','log'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);scrollTo(0,0);
+};
+window.addEventListener('beforeunload',e=>{if(ringing&&!ringing.test){e.preventDefault();e.returnValue=''}});
+
+render();
+/* Reloading does not escape a ringing alarm. */
+const was=store.get('ringing',null);if(was)ring(was.alarm,{snoozes:was.snoozes});
+</script>
+</body>
+</html>
