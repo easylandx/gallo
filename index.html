@@ -230,6 +230,8 @@ $('awake').onclick=()=>{pending=pending.filter(p=>!(p.type==='check'&&Date.now()
 /* ---------- audio ---------- */
 let ac,alarmNodes,sleepNodes,sleepTimeout;
 function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();return ac}
+let crow;
+fetch('rooster.wav').then(r=>r.ok?r.arrayBuffer():null).then(b=>crow=b).catch(()=>{});
 function startAlarmSound(kind,ramp){
   stopSleep();stopSnore();
   const c=audio(),out=c.createGain(),comp=c.createDynamicsCompressor();
@@ -250,9 +252,18 @@ function startAlarmSound(kind,ramp){
     else for(let i=0;i<4;i++)note(2400,2400,i*.18,.1);
     navigator.vibrate&&navigator.vibrate([500,200,500]);
   };
+  if(kind==='rooster'&&crow){
+    const buzz=()=>navigator.vibrate&&navigator.vibrate([500,200,500]);
+    const nodes=alarmNodes={out,timer:setInterval(buzz,1250)};buzz();
+    c.decodeAudioData(crow.slice(0)).then(buf=>{
+      if(alarmNodes!==nodes)return;
+      const src=nodes.src=c.createBufferSource();src.buffer=buf;src.loop=true;src.connect(out);src.start();
+    }).catch(()=>{if(alarmNodes===nodes){clearInterval(nodes.timer);play();nodes.timer=setInterval(play,1250)}});
+    return;
+  }
   play();alarmNodes={out,timer:setInterval(play,1250)};
 }
-function stopAlarmSound(){if(alarmNodes){clearInterval(alarmNodes.timer);alarmNodes.out.disconnect();alarmNodes=null}navigator.vibrate&&navigator.vibrate(0)}
+function stopAlarmSound(){if(alarmNodes){clearInterval(alarmNodes.timer);alarmNodes.src&&alarmNodes.src.stop();alarmNodes.out.disconnect();alarmNodes=null}navigator.vibrate&&navigator.vibrate(0)}
 
 function startSleep(kind){
   stopSleep();const c=audio(),len=c.sampleRate*4,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
