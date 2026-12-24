@@ -42,11 +42,9 @@ nav button{flex:1;background:none;border:0;color:var(--mute)}nav button.on{color
 @keyframes flash{50%{background:#4a1230}}
 @media(prefers-reduced-motion:reduce){#ring.loud{animation:none}}
 [hidden]{display:none!important}
-.tiles{display:grid;gap:8px;margin:14px 0}.tiles button{aspect-ratio:1;padding:0}.tiles .lit{background:var(--sun)}.tiles .bad{background:var(--red)}
 video,.preview{width:100%;border-radius:16px;background:#000;margin:10px 0;max-height:52vh;object-fit:cover}
 .bar{height:14px;background:#0c0a22;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .15s}
 .count{font-size:72px;font-weight:800;text-align:center}
-.quote{font-size:20px;background:var(--card);border-radius:14px;padding:14px;margin:12px 0;user-select:none;-webkit-user-select:none}
 
 :root{--bg:#fff4c7;--card:#ffffffd9;--line:#f3c56b;--ink:#2b1a3f;--mute:#5b4a73;--field:#fff}
 body{background:linear-gradient(170deg,#fff0a8,#ffd0a6 35%,#ffc3da 65%,#bfe3ff) fixed;min-height:100vh}
@@ -72,7 +70,7 @@ h1{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px}.tools{d
   <h2>Alarms</h2>
   <div id="list"></div>
   <button class="wide" id="add">＋ New alarm</button>
-<div class="card about"><h2>Why Gallo</h2><p>Get up on time, without the endless snooze. A short mission wakes your brain and body, so your day starts when you planned.</p><h2>The missions</h2><p>To stop the alarm you solve, move or go somewhere. Pick the one that gets you out of bed.</p><h2>Keep Gallo open</h2><p><b>Alarms only ring while Gallo stays open.</b> Start night mode, plug in the charger and turn the volume up.</p></div>
+<div class="card about"><h2>Why Gallo</h2><p>Get up on time, without the endless snooze. A short mission wakes your brain and body, so your day starts when you planned.</p><h2>The missions</h2><p>To stop the alarm you move or go somewhere. Pick the one that gets you out of bed.</p><h2>Keep Gallo open</h2><p><b>Alarms only ring while Gallo stays open.</b> Start night mode, plug in the charger and turn the volume up.</p></div>
 </main>
 
 <main id="tab-sleep" hidden>
@@ -113,7 +111,6 @@ h1{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px}.tools{d
   <label>Repeat (none = once)</label><div class="days" id="eDays"></div>
   <label>Mission to turn it off</label>
   <select id="eMission">
-    <option value="math">🧮 Math problems</option><option value="memory">🧠 Memory tiles</option><option value="typing">⌨️ Typing</option>
     <option value="shake">📳 Shake the phone</option><option value="steps">🚶 Walk steps</option><option value="squats">🏋️ Squats</option>
     <option value="photo">📷 Photo of a spot</option><option value="code">🔳 Scan barcode / QR</option>
   </select>
@@ -157,12 +154,14 @@ const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
-const NAMES={math:'Math',memory:'Memory',typing:'Typing',shake:'Shake',steps:'Steps',squats:'Squats',photo:'Photo',code:'Barcode'};
+const NAMES={shake:'Shake',steps:'Steps',squats:'Squats',photo:'Photo',code:'Barcode'};
 
 let alarms=store.get('alarms',[]);
 alarms.forEach(a=>{if(['siren','klaxon','beeps'].includes(a.sound))a.sound='rooster'});
 let ringing=null;           // {alarm, started, snoozes, test}
 let pending=store.get('pending',[]); // snoozes and wake-up checks: {type, at, alarm, snoozes}
+const migrate=a=>{if(a&&['math','memory','typing'].includes(a.mission))a.mission='shake'};
+alarms.forEach(migrate);pending.forEach(p=>migrate(p.alarm));
 let cleanup=[];             // stops cameras, sensors and timers of the current mission
 
 /* ---------- scheduling ---------- */
@@ -392,63 +391,25 @@ function done(){
   }
   render();
 }
-/* If a camera or sensor fails, the user gets a hard math mission instead of being stuck. */
-function fallback(why){runCleanup();missions.math(3,why+' Solve these instead.')}
+/* If a camera or sensor fails, the user holds a button instead of being stuck. */
+function fallback(why){
+  runCleanup();$('ringHint').textContent=why;
+  $('stage').innerHTML='<p class="mute">Keep your finger on the button for 30 seconds</p><button class="primary wide" id="hold" style="padding:40px 0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">Press and hold</button><div class="bar"><i id="pb"></i></div>';
+  let t;const b=$('hold'),stop=()=>{clearInterval(t);$('pb').style.width='0'};
+  b.onpointerdown=()=>{stop();const start=Date.now();t=setInterval(()=>{const p=(Date.now()-start)/300;$('pb').style.width=Math.min(100,p)+'%';if(p>=100){stop();done()}},100)};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=stop;b.oncontextmenu=e=>e.preventDefault();
+  cleanup.push(stop);
+}
 function addFallbackButton(seconds){
-  const t=setTimeout(()=>{const b=document.createElement('button');b.className='wide';b.textContent='Not working? Do hard math instead';b.onclick=()=>fallback('Switched mission.');$('stage').appendChild(b)},seconds*1000);
+  const t=setTimeout(()=>{const b=document.createElement('button');b.className='wide';b.textContent='Not working? Hold a button instead';b.onclick=()=>fallback('Switched mission.');$('stage').appendChild(b)},seconds*1000);
   cleanup.push(()=>clearTimeout(t));
 }
 
 /* ---------- missions ---------- */
-const QUOTES=['I am getting out of bed now and starting my day.','Small steps every morning build the life I want.','My future self will thank me for standing up today.','The snooze button has never finished a single goal.','Feet on the floor, curtains open, water first.','Today counts, and I am awake enough to use it.'];
 const missions={
-  math(level,note=''){
-    const total=level+2;let n=0,ans;
-    $('ringHint').textContent=note;
-    $('stage').innerHTML=`<p class="mute" id="prog"></p><div class="count" id="q" style="font-size:40px"></div><input id="a" inputmode="numeric" autocomplete="off" aria-label="Answer"><button class="primary wide" id="ok">Check</button>`;
-    const next=()=>{
-      let q;
-      if(level===1){const x=rnd(11,49),y=rnd(11,49);q=`${x} + ${y}`;ans=x+y}
-      else if(level===2){const x=rnd(12,29),y=rnd(3,9),z=rnd(11,60);q=`${x} × ${y} + ${z}`;ans=x*y+z}
-      else{const x=rnd(13,49),y=rnd(12,29),z=rnd(101,499);q=`${x} × ${y} + ${z}`;ans=x*y+z}
-      $('q').textContent=q;$('a').value='';$('a').focus();$('prog').textContent=`Problem ${n+1} of ${total}`;
-    };
-    const check=()=>{if($('a').value.trim()!==''&&Number($('a').value)===ans){if(++n===total)return done()}next()};
-    $('ok').onclick=check;$('a').onkeydown=e=>{if(e.key==='Enter')check()};next();
-  },
-  memory(level){
-    const size=level+2,lit=level*2+2,rounds=3;let round=0,target,found,timer;
-    $('stage').innerHTML=`<p class="mute" id="prog"></p><div class="tiles" id="grid" style="grid-template-columns:repeat(${size},1fr)"></div>`;
-    cleanup.push(()=>clearTimeout(timer));
-    const play=()=>{
-      target=new Set();while(target.size<lit)target.add(rnd(0,size*size-1));found=new Set();
-      $('grid').innerHTML=Array.from({length:size*size},(_,i)=>`<button data-i="${i}" aria-label="Tile ${i+1}" class="${target.has(i)?'lit':''}" disabled></button>`).join('');
-      $('prog').textContent=`Round ${round+1} of ${rounds}: memorise the orange tiles`;
-      timer=setTimeout(()=>{[...$('grid').children].forEach(b=>{b.className='';b.disabled=false});$('prog').textContent=`Round ${round+1} of ${rounds}: tap them`},2000+lit*150);
-    };
-    $('grid').onclick=e=>{
-      const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i;
-      if(target.has(i)){b.className='lit';found.add(i);if(found.size===lit){if(++round===rounds)return done();timer=setTimeout(play,500);[...$('grid').children].forEach(x=>x.disabled=true)}}
-      else{b.className='bad';[...$('grid').children].forEach(x=>x.disabled=true);timer=setTimeout(play,900)}
-    };
-    play();
-  },
-  typing(level){
-    const own=(store.get('goal','')||'').trim();
-    const pool=[...(lang==='es'?QES:QUOTES)].sort(()=>Math.random()-.5);
-    const list=(own?[own,...pool]:pool).slice(0,level);let n=0;
-    const norm=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').trim();
-    $('stage').innerHTML=`<p class="mute" id="prog"></p><div class="quote" id="q"></div><input id="a" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Type the sentence"><p class="mute" id="fb"></p>`;
-    const next=()=>{$('q').textContent=list[n];$('a').value='';$('prog').textContent=`Sentence ${n+1} of ${list.length}, typed exactly`};
-    $('a').onpaste=$('a').ondrop=e=>e.preventDefault();
-    $('a').oninput=()=>{const v=norm($('a').value),t=norm(list[n]);
-      $('fb').textContent=t.startsWith($('a').value.replace(/[‘’]/g,"'"))?'':'Check for a typo';
-      if(v===t){if(++n===list.length)return done();next()}};
-    next();$('a').focus();
-  },
-  shake(level){motion('Shake it hard!',level*30,(dev,now,s)=>{if(dev>10&&now-s.last>200){s.last=now;return true}})},
-  steps(level){motion('Walk with the phone in your hand',level*20,(dev,now,s)=>{s.f=(s.f||0)*.6+dev*.4;if(s.f>1.4&&!s.up&&now-s.last>350){s.up=true;s.last=now;return true}if(s.f<.6)s.up=false})},
-  squats(level){motion('Hold the phone to your chest and squat',level*5,(dev,now,s,signed)=>{s.f=(s.f||0)*.85+signed*.15;
+  shake(level){motion('Shake it hard!',8,(dev,now,s)=>{if(dev>10&&now-s.last>200){s.last=now;return true}})},
+  steps(level){motion('Walk with the phone in your hand',8,(dev,now,s)=>{s.f=(s.f||0)*.6+dev*.4;if(s.f>1.4&&!s.up&&now-s.last>350){s.up=true;s.last=now;return true}if(s.f<.6)s.up=false})},
+  squats(level){motion('Hold the phone to your chest and squat',8,(dev,now,s,signed)=>{s.f=(s.f||0)*.85+signed*.15;
     if(s.f<-.9)s.down=now;if(s.f>.9&&s.down&&now-s.down<2500&&now-s.last>1500){s.last=now;s.down=0;return true}})},
   photo(level){
     const ref=ringing.alarm.photo;if(!ref)return fallback('No reference photo saved.');
@@ -540,7 +501,7 @@ async function scan(video,onCode){
 /* ---------- editor ---------- */
 let draft;
 function edit(a){
-  draft=a?JSON.parse(JSON.stringify(a)):{id:Date.now().toString(36),time:'07:00',label:'',days:[1,2,3,4,5],mission:'math',level:2,sound:'rooster',ramp:0,snooze:0,check:5,on:true};
+  draft=a?JSON.parse(JSON.stringify(a)):{id:Date.now().toString(36),time:'07:00',label:'',days:[1,2,3,4,5],mission:'shake',level:2,sound:'rooster',ramp:0,snooze:0,check:5,on:true};
   $('eTime').value=draft.time;$('eLabel').value=draft.label;
   for(const [el,k] of [['eMission','mission'],['eLevel','level'],['eSound','sound'],['eRamp','ramp'],['eSnooze','snooze'],['eCheck','check']])$(el).value=draft[k];
   drawDays();setup();$('del').hidden=!a;$('editor').hidden=false;$('editor').scrollTop=0;
@@ -551,7 +512,6 @@ function setup(){
   const m=$('eMission').value,box=$('eSetup');
   if(m==='photo')box.innerHTML=(draft.photo?`<img class="preview" style="max-height:160px" src="${draft.photo.img}" alt="Saved spot">`:'')+'<button class="wide" id="reg">📷 Register photo of the spot</button>';
   else if(m==='code')box.innerHTML=(draft.code?`<p class="mute">Saved code: ${esc(draft.code.slice(0,40))}</p>`:'')+'<button class="wide" id="reg">🔳 Scan the item to register</button>';
-  else if(m==='typing'){box.innerHTML='<label>Your own goal sentence (optional)</label><input id="goal" maxlength="140">';$('goal').value=store.get('goal','');$('goal').onchange=e=>store.set('goal',e.target.value)}
   else box.innerHTML='';
   if($('reg'))$('reg').onclick=()=>register(m);
 }
@@ -606,7 +566,7 @@ document.querySelector('nav').onclick=e=>{
 window.addEventListener('beforeunload',e=>{if(ringing&&!ringing.test){e.preventDefault();e.returnValue=''}});
 /* ---------- language, sharing ---------- */
 let lang=store.get('lang','en');
-const ES={"Sleep": "Sueño", "Alarms": "Alarmas", "Log": "Diario", "Alarm": "Alarma", "Start night mode": "Activar modo noche", "🌙 Start night mode": "🌙 Activar modo noche", "🌙 Night mode on · tap to stop": "🌙 Modo noche activo · toca para salir", "Tap before sleeping so sound, sensors and screen stay ready.": "Tócalo antes de dormir para dejar listos el sonido, los sensores y la pantalla.", "＋ New alarm": "＋ Nueva alarma", "No alarms yet.": "Todavía no hay alarmas.", "No alarm set": "Sin alarma activa", "Once": "Una vez", "Bedtime reminder": "Aviso para acostarse", "Works while Gallo is open. Leave empty to turn off.": "Funciona con Gallo abierto. Déjalo vacío para desactivarlo.", "Sleep sounds": "Sonidos para dormir", "Rain": "Lluvia", "White": "Blanco", "Deep": "Grave", "Waves": "Olas", "Volume": "Volumen", "Stop after": "Parar tras", "15 minutes": "15 minutos", "30 minutes": "30 minutos", "1 hour": "1 hora", "Until the alarm": "Hasta la alarma", "Stop sound": "Parar sonido", "Snore tracking": "Registro de ronquidos", "Listens through the microphone and counts snore-like noises. Audio is never recorded or sent. It is a rough estimate, not a medical test.": "Escucha por el micrófono y cuenta ruidos parecidos a ronquidos. El audio no se graba ni se envía. Es una estimación, no una prueba médica.", "Start listening": "Empezar a escuchar", "Stop listening": "Dejar de escuchar", "Paused while a sleep sound plays.": "En pausa mientras suena un sonido.", "Microphone not available. Allow it, and open Gallo from an https address.": "Micrófono no disponible. Permítelo y abre Gallo desde una dirección https.", "Wake-up log": "Diario de despertares", "Your wake-ups will show here.": "Tus despertares aparecerán aquí.", "Name": "Nombre", "Work, gym...": "Trabajo, gimnasio...", "Time": "Hora", "Repeat (none = once)": "Repetir (ninguno = una vez)", "Mission to turn it off": "Misión para apagarla", "🧮 Math problems": "🧮 Cálculos", "🧠 Memory tiles": "🧠 Memoria", "⌨️ Typing": "⌨️ Escribir", "📳 Shake the phone": "📳 Agitar el móvil", "🚶 Walk steps": "🚶 Dar pasos", "🏋️ Squats": "🏋️ Sentadillas", "📷 Photo of a spot": "📷 Foto de un lugar", "🔳 Scan barcode / QR": "🔳 Escanear código / QR", "Math": "Cálculo", "Memory": "Memoria", "Typing": "Escribir", "Shake": "Agitar", "Steps": "Pasos", "Squats": "Sentadillas", "Photo": "Foto", "Barcode": "Código", "Difficulty": "Dificultad", "Easy": "Fácil", "Medium": "Media", "Hard": "Difícil", "Sound": "Sonido", "Siren": "Sirena", "Klaxon": "Bocina", "Sharp beeps": "Pitidos", "Rooster": "Gallo", "Little bantam": "Gallito enano", "Old rooster": "Gallo viejo", "Farmyard chorus": "Coro de corral", "Clucking hen": "Gallina cacareando", "Volume ramp": "Subida de volumen", "Full blast at once": "A tope desde el inicio", "Rise over 30 seconds": "Sube en 30 segundos", "Snoozes allowed (5 min each)": "Repeticiones (de 5 min)", "None": "Ninguna", "Wake-up check after dismissing": "Comprobar que sigues despierto", "Off": "No", "3 minutes": "3 minutos", "5 minutes": "5 minutos", "10 minutes": "10 minutos", "Save alarm": "Guardar alarma", "▶ Test it now": "▶ Probar ahora", "Delete": "Borrar", "Cancel": "Cancelar", "Still awake?": "¿Sigues despierto?", "Confirm before the countdown ends or the alarm comes back.": "Confirma antes de que acabe la cuenta o volverá la alarma.", "I'm up ☀️": "Estoy en pie ☀️", "Set it up": "Configuración", "Wake up!": "¡Despierta!", "End test": "Terminar prueba", "Check": "Comprobar", "Answer": "Respuesta", "Check for a typo": "Revisa si hay una errata", "Shake it hard!": "¡Agita con fuerza!", "Walk with the phone in your hand": "Camina con el móvil en la mano", "Hold the phone to your chest and squat": "Sujeta el móvil al pecho y haz sentadillas", "Not working? Do hard math instead": "¿No funciona? Haz cálculos difíciles", "Go to your spot and match this photo": "Ve a tu sitio y repite esta foto", "Take photo": "Hacer foto", "Go and scan your registered item": "Ve a escanear tu objeto", "Looking...": "Buscando...", "That is a different item.": "Ese es otro objeto.", "📷 Register photo of the spot": "📷 Guardar foto del lugar", "🔳 Scan the item to register": "🔳 Escanear el objeto", "Your own goal sentence (optional)": "Tu propia frase de objetivo (opcional)", "Save this view": "Guardar esta vista", "Pick a detailed spot away from your bed: the sink, the coffee machine.": "Elige un lugar con detalle lejos de la cama: el lavabo, la cafetera.", "Point at the barcode on your toothpaste or shampoo.": "Apunta al código de la pasta de dientes o el champú.", "Too plain or too dark. Choose a spot with more detail.": "Demasiado liso u oscuro. Elige un sitio con más detalle.", "Camera or scanner not available. Allow the camera and open Gallo from an https address.": "Cámara o escáner no disponible. Permite la cámara y abre Gallo desde https.", "Register the photo first.": "Primero guarda la foto.", "Scan the item first.": "Primero escanea el objeto.", "Delete this alarm?": "¿Borrar esta alarma?", "This browser is not saving data. The alarm works only until you close the page.": "Este navegador no guarda datos. La alarma solo funciona hasta cerrar la página.", "Bedtime 🌙": "Hora de dormir 🌙", "Time to wind down.": "Toca relajarse.", "Missed alarm": "Alarma perdida", "Open Gallo and confirm.": "Abre Gallo y confirma.", "Open Gallo and finish your mission.": "Abre Gallo y completa tu misión.", "Motion sensor access was refused.": "Acceso al sensor de movimiento denegado.", "No reference photo saved.": "No hay foto guardada.", "Camera not available.": "Cámara no disponible.", "No barcode saved.": "No hay código guardado.", "Scanner not available.": "Escáner no disponible.", "This device sends no motion data.": "Este dispositivo no envía datos de movimiento.", "Switched mission.": "Misión cambiada.", "Why Gallo": "Por qué Gallo", "Get up on time, without the endless snooze. A short mission wakes your brain and body, so your day starts when you planned.": "Levántate a tu hora, sin posponer una y otra vez. Una misión corta despierta mente y cuerpo, y tu día empieza cuando querías.", "The missions": "Las misiones", "To stop the alarm you solve, move or go somewhere. Pick the one that gets you out of bed.": "Para parar la alarma tienes que resolver, moverte o ir a un sitio. Elige la que te saque de la cama.", "Keep Gallo open": "Deja Gallo abierto", "Alarms only ring while Gallo stays open.": "Las alarmas solo suenan con Gallo abierto.", "Start night mode, plug in the charger and turn the volume up.": "Activa el modo noche, enchufa el cargador y sube el volumen."},PAT=[["^Next ring in (.*)$", "Suena en $1"], ["^Start mission: (.*)$", "Empezar misión: $T"], ["^Snooze 5 min \\((\\d+) left\\)$", "Posponer 5 min (quedan $1)"], ["^Problem (\\d+) of (\\d+)$", "Problema $1 de $2"], ["^Round (\\d+) of (\\d+): memorise.*$", "Ronda $1 de $2: memoriza las casillas naranjas"], ["^Round (\\d+) of (\\d+): tap them$", "Ronda $1 de $2: tócalas"], ["^Sentence (\\d+) of (\\d+), typed exactly$", "Frase $1 de $2, escrita exactamente"], ["^(\\d+)s to get up$", "$1 s en levantarte"], ["^of (\\d+)$", "de $1"], ["^snoozes: (\\d+)$", "repeticiones: $1"], ["^snore-like sounds: (\\d+)$", "ronquidos: $1"], ["^(\\d+) snore-like sounds$", "$1 ronquidos"], ["^latest (.*)$", "último $1"], ["^Saved code: (.*)$", "Código guardado: $1"], ["^Not a match yet \\((\\d+)%\\).*$", "Aún no coincide ($1%). Mismo sitio, mismo ángulo, con luz."], ["^(.*) did not ring because.*$", "La alarma de las $1 no sonó porque Gallo estaba cerrado o en reposo."], ["^(.*) Solve these instead\\.$", "$T Resuelve esto."], ["^(Screen will stay on\\. |Turn off auto-lock).*$", "Deja Gallo abierto, enchufa el cargador y sube el volumen."]].map(([r,o])=>[new RegExp(r),o]),DAY={Su:'Do',Mo:'Lu',Tu:'Ma',We:'Mi',Th:'Ju',Fr:'Vi',Sa:'Sá'},QES=["Me levanto de la cama ahora y empiezo mi día.", "Cada pequeña mañana construye la vida que quiero.", "Mi yo del futuro me agradecerá levantarme hoy.", "El botón de posponer nunca ha cumplido una meta.", "Pies al suelo, persianas arriba y un vaso de agua.", "Hoy cuenta, y estoy despierto para aprovecharlo."];
+const ES={"Not working? Hold a button instead": "¿No funciona? Mantén un botón", "Keep your finger on the button for 30 seconds": "Mantén el dedo en el botón 30 segundos", "Press and hold": "Mantén pulsado", "Sleep": "Sueño", "Alarms": "Alarmas", "Log": "Diario", "Alarm": "Alarma", "Start night mode": "Activar modo noche", "🌙 Start night mode": "🌙 Activar modo noche", "🌙 Night mode on · tap to stop": "🌙 Modo noche activo · toca para salir", "Tap before sleeping so sound, sensors and screen stay ready.": "Tócalo antes de dormir para dejar listos el sonido, los sensores y la pantalla.", "＋ New alarm": "＋ Nueva alarma", "No alarms yet.": "Todavía no hay alarmas.", "No alarm set": "Sin alarma activa", "Once": "Una vez", "Bedtime reminder": "Aviso para acostarse", "Works while Gallo is open. Leave empty to turn off.": "Funciona con Gallo abierto. Déjalo vacío para desactivarlo.", "Sleep sounds": "Sonidos para dormir", "Rain": "Lluvia", "White": "Blanco", "Deep": "Grave", "Waves": "Olas", "Volume": "Volumen", "Stop after": "Parar tras", "15 minutes": "15 minutos", "30 minutes": "30 minutos", "1 hour": "1 hora", "Until the alarm": "Hasta la alarma", "Stop sound": "Parar sonido", "Snore tracking": "Registro de ronquidos", "Listens through the microphone and counts snore-like noises. Audio is never recorded or sent. It is a rough estimate, not a medical test.": "Escucha por el micrófono y cuenta ruidos parecidos a ronquidos. El audio no se graba ni se envía. Es una estimación, no una prueba médica.", "Start listening": "Empezar a escuchar", "Stop listening": "Dejar de escuchar", "Paused while a sleep sound plays.": "En pausa mientras suena un sonido.", "Microphone not available. Allow it, and open Gallo from an https address.": "Micrófono no disponible. Permítelo y abre Gallo desde una dirección https.", "Wake-up log": "Diario de despertares", "Your wake-ups will show here.": "Tus despertares aparecerán aquí.", "Name": "Nombre", "Work, gym...": "Trabajo, gimnasio...", "Time": "Hora", "Repeat (none = once)": "Repetir (ninguno = una vez)", "Mission to turn it off": "Misión para apagarla", "📳 Shake the phone": "📳 Agitar el móvil", "🚶 Walk steps": "🚶 Dar pasos", "🏋️ Squats": "🏋️ Sentadillas", "📷 Photo of a spot": "📷 Foto de un lugar", "🔳 Scan barcode / QR": "🔳 Escanear código / QR", "Shake": "Agitar", "Steps": "Pasos", "Squats": "Sentadillas", "Photo": "Foto", "Barcode": "Código", "Difficulty": "Dificultad", "Easy": "Fácil", "Medium": "Media", "Hard": "Difícil", "Sound": "Sonido", "Siren": "Sirena", "Klaxon": "Bocina", "Sharp beeps": "Pitidos", "Rooster": "Gallo", "Little bantam": "Gallito enano", "Old rooster": "Gallo viejo", "Farmyard chorus": "Coro de corral", "Clucking hen": "Gallina cacareando", "Volume ramp": "Subida de volumen", "Full blast at once": "A tope desde el inicio", "Rise over 30 seconds": "Sube en 30 segundos", "Snoozes allowed (5 min each)": "Repeticiones (de 5 min)", "None": "Ninguna", "Wake-up check after dismissing": "Comprobar que sigues despierto", "Off": "No", "3 minutes": "3 minutos", "5 minutes": "5 minutos", "10 minutes": "10 minutos", "Save alarm": "Guardar alarma", "▶ Test it now": "▶ Probar ahora", "Delete": "Borrar", "Cancel": "Cancelar", "Still awake?": "¿Sigues despierto?", "Confirm before the countdown ends or the alarm comes back.": "Confirma antes de que acabe la cuenta o volverá la alarma.", "I'm up ☀️": "Estoy en pie ☀️", "Set it up": "Configuración", "Wake up!": "¡Despierta!", "End test": "Terminar prueba", "Check": "Comprobar", "Shake it hard!": "¡Agita con fuerza!", "Walk with the phone in your hand": "Camina con el móvil en la mano", "Hold the phone to your chest and squat": "Sujeta el móvil al pecho y haz sentadillas", "Go to your spot and match this photo": "Ve a tu sitio y repite esta foto", "Take photo": "Hacer foto", "Go and scan your registered item": "Ve a escanear tu objeto", "Looking...": "Buscando...", "That is a different item.": "Ese es otro objeto.", "📷 Register photo of the spot": "📷 Guardar foto del lugar", "🔳 Scan the item to register": "🔳 Escanear el objeto", "Save this view": "Guardar esta vista", "Pick a detailed spot away from your bed: the sink, the coffee machine.": "Elige un lugar con detalle lejos de la cama: el lavabo, la cafetera.", "Point at the barcode on your toothpaste or shampoo.": "Apunta al código de la pasta de dientes o el champú.", "Too plain or too dark. Choose a spot with more detail.": "Demasiado liso u oscuro. Elige un sitio con más detalle.", "Camera or scanner not available. Allow the camera and open Gallo from an https address.": "Cámara o escáner no disponible. Permite la cámara y abre Gallo desde https.", "Register the photo first.": "Primero guarda la foto.", "Scan the item first.": "Primero escanea el objeto.", "Delete this alarm?": "¿Borrar esta alarma?", "This browser is not saving data. The alarm works only until you close the page.": "Este navegador no guarda datos. La alarma solo funciona hasta cerrar la página.", "Bedtime 🌙": "Hora de dormir 🌙", "Time to wind down.": "Toca relajarse.", "Missed alarm": "Alarma perdida", "Open Gallo and confirm.": "Abre Gallo y confirma.", "Open Gallo and finish your mission.": "Abre Gallo y completa tu misión.", "Motion sensor access was refused.": "Acceso al sensor de movimiento denegado.", "No reference photo saved.": "No hay foto guardada.", "Camera not available.": "Cámara no disponible.", "No barcode saved.": "No hay código guardado.", "Scanner not available.": "Escáner no disponible.", "This device sends no motion data.": "Este dispositivo no envía datos de movimiento.", "Switched mission.": "Misión cambiada.", "Why Gallo": "Por qué Gallo", "Get up on time, without the endless snooze. A short mission wakes your brain and body, so your day starts when you planned.": "Levántate a tu hora, sin posponer una y otra vez. Una misión corta despierta mente y cuerpo, y tu día empieza cuando querías.", "The missions": "Las misiones", "To stop the alarm you move or go somewhere. Pick the one that gets you out of bed.": "Para parar la alarma tienes que moverte o ir a un sitio. Elige la que te saque de la cama.", "Keep Gallo open": "Deja Gallo abierto", "Alarms only ring while Gallo stays open.": "Las alarmas solo suenan con Gallo abierto.", "Start night mode, plug in the charger and turn the volume up.": "Activa el modo noche, enchufa el cargador y sube el volumen."},PAT=[["^Next ring in (.*)$", "Suena en $1"], ["^Start mission: (.*)$", "Empezar misión: $T"], ["^Snooze 5 min \\((\\d+) left\\)$", "Posponer 5 min (quedan $1)"], ["^Problem (\\d+) of (\\d+)$", "Problema $1 de $2"], ["^Round (\\d+) of (\\d+): memorise.*$", "Ronda $1 de $2: memoriza las casillas naranjas"], ["^Round (\\d+) of (\\d+): tap them$", "Ronda $1 de $2: tócalas"], ["^Sentence (\\d+) of (\\d+), typed exactly$", "Frase $1 de $2, escrita exactamente"], ["^(\\d+)s to get up$", "$1 s en levantarte"], ["^of (\\d+)$", "de $1"], ["^snoozes: (\\d+)$", "repeticiones: $1"], ["^snore-like sounds: (\\d+)$", "ronquidos: $1"], ["^(\\d+) snore-like sounds$", "$1 ronquidos"], ["^latest (.*)$", "último $1"], ["^Saved code: (.*)$", "Código guardado: $1"], ["^Not a match yet \\((\\d+)%\\).*$", "Aún no coincide ($1%). Mismo sitio, mismo ángulo, con luz."], ["^(.*) did not ring because.*$", "La alarma de las $1 no sonó porque Gallo estaba cerrado o en reposo."], ["^(.*) Solve these instead\\.$", "$T Resuelve esto."], ["^(Screen will stay on\\. |Turn off auto-lock).*$", "Deja Gallo abierto, enchufa el cargador y sube el volumen."]].map(([r,o])=>[new RegExp(r),o]),DAY={Su:'Do',Mo:'Lu',Tu:'Ma',We:'Mi',Th:'Ju',Fr:'Vi',Sa:'Sá'},QES=["Me levanto de la cama ahora y empiezo mi día.", "Cada pequeña mañana construye la vida que quiero.", "Mi yo del futuro me agradecerá levantarme hoy.", "El botón de posponer nunca ha cumplido una meta.", "Pies al suelo, persianas arriba y un vaso de agua.", "Hoy cuenta, y estoy despierto para aprovecharlo."];
 function L(src){
   if(lang!=='es')return src;
   const k=src.trim();if(!k)return src;
@@ -638,7 +598,7 @@ function bedtime(on){document.body.classList.toggle('night',on);$('bird').innerH
 
 render();setLang(lang);
 /* Reloading does not escape a ringing alarm. */
-const was=store.get('ringing',null);if(was)ring(was.alarm,{snoozes:was.snoozes});
+const was=store.get('ringing',null);if(was){migrate(was.alarm);ring(was.alarm,{snoozes:was.snoozes})}
 </script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
