@@ -60,16 +60,62 @@ h1{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px}.tools{d
 #timerCustom{margin-top:10px}#timerCustom button{flex:none}
 #timerRun{text-align:center}#timerLeft{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.crow{animation:none}}
+
+/* The home screen fits one screen: the rooster takes whatever height is left over. */
+:root{--nav:calc(58px + env(safe-area-inset-bottom));--u:1vh}
+@supports(height:1dvh){:root{--u:1dvh}}
+body{padding-bottom:var(--nav)}
+nav{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}nav button{padding:2px;font-size:13px;line-height:1.3}
+#tab-alarms{padding-top:0}
+#home{min-height:calc(100 * var(--u) - var(--nav));display:flex;flex-direction:column;padding:calc(1.2 * var(--u)) 0}
+.hero{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+#bird{flex:1 1 0;width:100%;min-height:36px;max-height:150px;margin:0;position:relative}
+#bird svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .clock{font-size:clamp(44px,min(18vw,10 * var(--u)),92px);line-height:1.1}
+.hero .wide,.side .wide{margin-top:clamp(4px,1 * var(--u),10px)}
+.side h2{margin:clamp(6px,1.6 * var(--u),22px) 0 clamp(3px,.8 * var(--u),10px)}
+.side label{margin:0 0 2px}
+.side button,.side select{padding-top:clamp(6px,1.3 * var(--u),12px);padding-bottom:clamp(6px,1.3 * var(--u),12px)}
+.side .timers button{padding:clamp(7px,1.5 * var(--u),14px) 2px}
+.side .timers{gap:6px}
+#list{max-height:calc(17 * var(--u));overflow-y:auto}
+#list .card{padding:6px 14px;margin-bottom:6px}#list .big-time{font-size:28px;line-height:1.2}
+#timerLeft{font-size:clamp(34px,6 * var(--u),56px)}#timerRun{padding:8px;margin:8px 0 0}
+.about{margin-top:12px}
+/* "New alarm" and the mission picker share a line with their headings to save height. */
+.side{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;align-content:center}
+.side>*{grid-column:1/-1;min-width:0}
+.side>h2{grid-column:1}
+.side>#add{grid-column:2;grid-row:1;justify-self:end;width:auto;margin:0}
+.side>#timerSetup{grid-column:2;grid-row:3;margin-top:4px}
+#timerSetup label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.side>.timers{margin-top:6px!important}
+@media(max-height:620px){nav button br{display:none}:root{--nav:calc(38px + env(safe-area-inset-bottom))}.side button,.side select{padding-top:5px;padding-bottom:5px}.side .timers button{padding:6px 2px}#list{max-height:54px}#home{padding:2px 0}#home h1{line-height:1.2}.hero .wide{padding-top:7px;padding-bottom:7px}.tools button{padding:3px 8px}.side h2{margin:5px 0 3px}}
+.side>#add{white-space:nowrap}
+@media(max-width:360px){.side{column-gap:8px}.side h2{font-size:14px}#tMission{font-size:14px;padding-left:6px;padding-right:2px}}
+@media(max-height:700px){#nightState{display:none}.hero .mute{font-size:13px}#date{font-size:12px}.logo{width:28px;height:28px}h1{font-size:19px}}
+/* Desktop and sideways phones: two columns. */
+@media(min-width:760px),(min-width:560px) and (orientation:landscape){
+ #tab-alarms{max-width:980px}
+ #home{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;column-gap:32px}
+ .top,#date{grid-column:1/-1}
+ .hero,.side{grid-row:3;align-self:stretch;min-width:0}
+  #bird{max-height:260px}
+ .about{max-width:520px;margin-left:auto;margin-right:auto}
+}
+@media(max-height:500px){main{padding-top:4px;padding-bottom:4px}#bird{min-height:0}.side h2{font-size:14px}#nav,nav button br{display:none}.side button,.side select{padding-top:5px;padding-bottom:5px}.side .timers button{padding:5px 2px}:root{--nav:calc(34px + env(safe-area-inset-bottom))}#home{padding:0}}
 </style>
 </head>
 <body>
 
 <main id="tab-alarms">
-  <div class="row"><h1><svg class='logo' viewBox="0 0 100 100" aria-hidden="true"><path d="M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z" fill="#2f9e8f"/><path d="M40 88v8h-6M54 88v8h8" stroke="#ffb300" stroke-width="3" fill="none"/><ellipse cx="46" cy="66" rx="28" ry="24" fill="#ff7a3d"/><path d="M50 62L52 34Q64 20 76 34L72 62Z" fill="#ff7a3d"/><path d="M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z" fill="#e8324a"/><ellipse cx="73" cy="50" rx="4" ry="7" fill="#e8324a"/><path d="M32 62q14-10 28 4q-12 18-28-4Z" fill="#ffc53d"/><circle cx="63" cy="33" r="3" fill="#2b1a3f"/><path d="M74 32L88 38L73 43Z" fill="#ffb300"/></svg>Gallo</h1><div class="tools"><button data-l="es" aria-label="Español"><svg viewBox="0 0 60 40"><path fill="#aa151b" d="M0 0h60v40H0z"/><path fill="#f1bf00" d="M0 10h60v20H0z"/></svg>ES</button><button data-l="en" aria-label="English"><svg viewBox="0 0 60 40"><path fill="#012169" d="M0 0h60v40H0z"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="7"/></svg>EN</button><a id="wa" href="#" aria-label="Share on WhatsApp"><svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.500a9.400 9.400 0 0 0-8 14.300L6.600 25.400l4.800-1.300A9.400 9.400 0 1 0 16 6.500z" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.500 11.300c.5-.3 1.100-.2 1.300.3l1 2.300c.1.4-.6 1-.8 1.400 1 2 2.800 3.500 4.500 4.100l1.300-1.400 2.600 1.200c.2 2-1.500 3-3 2.900-3.500-.4-8-4.800-8.200-8 0-1.400.5-2.200 1.300-2.800z" fill="#fff"/></svg></a></div></div><div class="mute" id="date"></div><div class="rooster" id="bird"><svg  viewBox="0 0 100 100" aria-hidden="true"><path d="M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z" fill="#2f9e8f"/><path d="M40 88v8h-6M54 88v8h8" stroke="#ffb300" stroke-width="3" fill="none"/><ellipse cx="46" cy="66" rx="28" ry="24" fill="#ff7a3d"/><path d="M50 62L52 34Q64 20 76 34L72 62Z" fill="#ff7a3d"/><path d="M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z" fill="#e8324a"/><ellipse cx="73" cy="50" rx="4" ry="7" fill="#e8324a"/><path d="M32 62q14-10 28 4q-12 18-28-4Z" fill="#ffc53d"/><circle cx="63" cy="33" r="3" fill="#2b1a3f"/><path d="M74 32L88 38L73 43Z" fill="#ffb300"/></svg></div>
+  <div id="home">
+  <div class="row top"><h1><svg class='logo' viewBox="0 0 100 100" aria-hidden="true"><path d="M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z" fill="#2f9e8f"/><path d="M40 88v8h-6M54 88v8h8" stroke="#ffb300" stroke-width="3" fill="none"/><ellipse cx="46" cy="66" rx="28" ry="24" fill="#ff7a3d"/><path d="M50 62L52 34Q64 20 76 34L72 62Z" fill="#ff7a3d"/><path d="M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z" fill="#e8324a"/><ellipse cx="73" cy="50" rx="4" ry="7" fill="#e8324a"/><path d="M32 62q14-10 28 4q-12 18-28-4Z" fill="#ffc53d"/><circle cx="63" cy="33" r="3" fill="#2b1a3f"/><path d="M74 32L88 38L73 43Z" fill="#ffb300"/></svg>Gallo</h1><div class="tools"><button data-l="es" aria-label="Español"><svg viewBox="0 0 60 40"><path fill="#aa151b" d="M0 0h60v40H0z"/><path fill="#f1bf00" d="M0 10h60v20H0z"/></svg>ES</button><button data-l="en" aria-label="English"><svg viewBox="0 0 60 40"><path fill="#012169" d="M0 0h60v40H0z"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="7"/></svg>EN</button><a id="wa" href="#" aria-label="Share on WhatsApp"><svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.500a9.400 9.400 0 0 0-8 14.300L6.600 25.400l4.800-1.300A9.400 9.400 0 1 0 16 6.500z" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.500 11.300c.5-.3 1.100-.2 1.300.3l1 2.300c.1.4-.6 1-.8 1.400 1 2 2.800 3.500 4.500 4.100l1.300-1.400 2.600 1.200c.2 2-1.500 3-3 2.900-3.500-.4-8-4.800-8.200-8 0-1.400.5-2.200 1.300-2.800z" fill="#fff"/></svg></a></div></div><div class="mute" id="date"></div><div class="hero"><div class="rooster" id="bird"><svg  viewBox="0 0 100 100" aria-hidden="true"><path d="M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z" fill="#2f9e8f"/><path d="M40 88v8h-6M54 88v8h8" stroke="#ffb300" stroke-width="3" fill="none"/><ellipse cx="46" cy="66" rx="28" ry="24" fill="#ff7a3d"/><path d="M50 62L52 34Q64 20 76 34L72 62Z" fill="#ff7a3d"/><path d="M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z" fill="#e8324a"/><ellipse cx="73" cy="50" rx="4" ry="7" fill="#e8324a"/><path d="M32 62q14-10 28 4q-12 18-28-4Z" fill="#ffc53d"/><circle cx="63" cy="33" r="3" fill="#2b1a3f"/><path d="M74 32L88 38L73 43Z" fill="#ffb300"/></svg></div>
   <div class="clock" id="clock">--:--</div>
   <p class="center mute" id="next"></p>
   <button class="primary wide" id="night">🌙 Start night mode</button>
   <p class="mute center" id="nightState">Tap before sleeping so sound, sensors and screen stay ready.</p>
+  </div><div class="side">
   <h2>Alarms</h2>
   <div id="list"></div>
   <button class="wide" id="add">＋ New alarm</button>
@@ -78,6 +124,7 @@ h1{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px}.tools{d
   <div class="timers" id="timerButtons" style="margin-top:8px"><button data-min="0.5">30 sec</button><button data-min="1">1 min</button><button data-min="5">5 min</button><button data-min="10">10 min</button><button data-min="15">15 min</button><button id="customBtn" aria-expanded="false">Custom</button></div>
   <div class="row" id="timerCustom" hidden><input type="number" id="timerMins" min="1" max="1440" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Minutes"><button class="primary" id="timerStart">Start</button></div>
   <div class="card" id="timerRun" hidden><div class="mute" id="timerName"></div><div id="timerLeft" role="timer"></div><button class="wide" id="timerCancel">Cancel</button></div>
+  </div></div>
 <div class="card about"><h2>Why Gallo</h2><p>Get up on time, without the endless snooze. A short mission wakes your brain and body, so your day starts when you planned.</p><h2>The missions</h2><p>To stop the alarm you move or go somewhere. Pick the one that gets you out of bed.</p><h2>Keep Gallo open</h2><p><b>Alarms only ring while Gallo stays open.</b> Start night mode, plug in the charger and turn the volume up.</p></div>
 </main>
 
