@@ -449,7 +449,7 @@ function motion(text,goal,detect){
 async function camera(video){
   let stopped=false,stream;
   cleanup.push(()=>{stopped=true;stream&&stream.getTracks().forEach(t=>t.stop())});
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
   if(stopped){stream.getTracks().forEach(t=>t.stop());return}
   video.srcObject=stream;await video.play();
 }
@@ -477,18 +477,11 @@ function similarity(a,b){
   const colour=a.col.reduce((s,v,i)=>s+Math.abs(v-b.col[i]),0);
   return best-colour*.8;
 }
-let zxing;
-function loadZX(){return zxing=zxing||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>ok(window.ZXing);s.onerror=()=>{zxing=null;s.remove();no()};document.head.appendChild(s)})}
+let zxing; // local copy, so scanning also works offline
+function loadZX(){return zxing=zxing||new Promise((ok,no)=>{const s=document.createElement('script');s.src='zx.js';s.onload=()=>{const Z=window.BarcodeDetectionAPI;Z.prepareZXingModule({overrides:{locateFile:(f,dir)=>f.endsWith('.wasm')?'zxing_reader.wasm':dir+f}});ok(Z.BarcodeDetector)};s.onerror=()=>{zxing=null;s.remove();no()};document.head.appendChild(s)})}
 async function scan(video,onCode){
-  let detect;
-  if('BarcodeDetector' in window){const bd=new BarcodeDetector();detect=async()=>(await bd.detect(video))[0]?.rawValue}
-  else{
-    const Z=await loadZX(),reader=new Z.MultiFormatReader(),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
-    detect=async()=>{
-      c.width=video.videoWidth;c.height=video.videoHeight;if(!c.width)return;x.drawImage(video,0,0);
-      try{return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){}
-    };
-  }
+  const Detector='BarcodeDetector' in window?window.BarcodeDetector:await loadZX(); // iPhone has no built-in one
+  const bd=new Detector(),detect=async()=>video.videoWidth?(await bd.detect(video))[0]?.rawValue:null;
   let alive=true;cleanup.push(()=>alive=false);
   await camera(video);
   (async function loop(){
