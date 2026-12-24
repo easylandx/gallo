@@ -230,6 +230,11 @@ $('awake').onclick=()=>{pending=pending.filter(p=>!(p.type==='check'&&Date.now()
 
 /* ---------- audio ---------- */
 let ac,alarmNodes,sleepNodes,sleepTimeout;
+function session(type){try{navigator.audioSession&&(navigator.audioSession.type=type)}catch(e){}}
+session('playback');
+['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{
+  try{const c=audio(),n=c.createBufferSource();n.buffer=c.createBuffer(1,1,22050);n.connect(c.destination);n.start()}catch(e){}
+},{capture:true}));
 function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();return ac}
 const CROWS={};
 ['rooster','bantam','oldrooster','farm','cluck'].forEach(n=>fetch(n+'.wav').then(r=>r.ok?r.arrayBuffer():null).then(b=>CROWS[n]=b).catch(()=>{}));
@@ -304,6 +309,7 @@ $('sleepStop').onclick=stopSleep;
 let mic;
 async function startSnore(){
   try{
+    session('play-and-record');
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const c=audio(),src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=2048;src.connect(an);
     const data=new Uint8Array(an.frequencyBinCount),hz=c.sampleRate/an.fftSize;
@@ -320,9 +326,9 @@ async function startSnore(){
       store.set('snore',{count,date:new Date().toLocaleDateString('en-GB')});
     },100);
     mic={stream,timer,src};$('snore').textContent='Stop listening';
-  }catch(e){$('snoreInfo').textContent='Microphone not available. Allow it, and open Gallo from an https address.'}
+  }catch(e){session('playback');$('snoreInfo').textContent='Microphone not available. Allow it, and open Gallo from an https address.'}
 }
-function stopSnore(){if(!mic)return;clearInterval(mic.timer);mic.stream.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null;$('snore').textContent='Start listening';$('level').style.width=0}
+function stopSnore(){if(!mic)return;session('playback');clearInterval(mic.timer);mic.stream.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null;$('snore').textContent='Start listening';$('level').style.width=0}
 $('snore').onclick=()=>mic?stopSnore():startSnore();
 
 /* ---------- permissions, wake lock, notifications ---------- */
