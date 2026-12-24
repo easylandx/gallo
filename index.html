@@ -6,9 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gallo">
-<meta name="theme-color" content="#151233">
-<title>Gallo Alarm</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐓</text></svg>">
+<meta name="theme-color" content="#fff0a8">
+<title>Gallo: the alarm that gets you up</title>
+<meta name="description" content="An alarm clock with wake-up missions, sleep sounds and snore tracking, in English and Spanish."><meta property="og:type" content="website"><meta property="og:title" content="Gallo: the alarm that gets you up"><meta property="og:description" content="An alarm clock with wake-up missions, sleep sounds and snore tracking, in English and Spanish."><meta property="og:url" content="https://easylandx.github.io/gallo/"><meta property="og:image" content="https://easylandx.github.io/gallo/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <style>
 :root{--bg:#151233;--card:#221e4a;--line:#37316b;--ink:#f7f4ff;--mute:#a9a3cf;--sun:#ff8a3d;--red:#ff4d5e;--ok:#4fd69c}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -45,12 +47,24 @@ video,.preview{width:100%;border-radius:16px;background:#000;margin:10px 0;max-h
 .bar{height:14px;background:#0c0a22;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .15s}
 .count{font-size:72px;font-weight:800;text-align:center}
 .quote{font-size:20px;background:var(--card);border-radius:14px;padding:14px;margin:12px 0;user-select:none;-webkit-user-select:none}
+
+:root{--bg:#fff4c7;--card:#ffffffd9;--line:#f3c56b;--ink:#2b1a3f;--mute:#5b4a73;--field:#fff}
+body{background:linear-gradient(170deg,#fff0a8,#ffd0a6 35%,#ffc3da 65%,#bfe3ff) fixed;min-height:100vh}
+body.night{--bg:#151233;--card:#221e4a;--line:#37316b;--ink:#f7f4ff;--mute:#a9a3cf;--field:#2c2760;background:var(--bg)}
+main{padding:28px 28px}button,input,select{background:var(--field)}.primary,.days .on,.seg .on{background:var(--sun);color:#1d0d00}
+nav{background:var(--field);border-color:var(--line)}nav button{background:none}.bar{background:#0002}
+h1{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px}.tools{display:flex;gap:6px;align-items:center}
+.tools button{display:flex;gap:4px;align-items:center;padding:6px 8px;font-size:13px}.tools button[aria-pressed=true]{border:2px solid var(--ink)}.tools button svg{width:20px;height:13px}.tools a{display:flex}
+.rooster{width:150px;margin:8px auto -8px}.crow{animation:crow .6s infinite alternate}@keyframes crow{to{transform:rotate(-8deg) scale(1.08)}}
+.about{margin-top:28px}.about h2{margin:8px 0 4px}
+@keyframes flash{50%{background:#ffb3c1}}
+@media(prefers-reduced-motion:reduce){.crow{animation:none}}
 </style>
 </head>
 <body>
 
 <main id="tab-alarms">
-  <div class="row"><h1>🐓 Gallo</h1><span class="mute" id="date"></span></div>
+  <div class="row"><h1><svg class='logo' viewBox="0 0 100 100" aria-hidden="true"><path d="M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z" fill="#2f9e8f"/><path d="M40 88v8h-6M54 88v8h8" stroke="#ffb300" stroke-width="3" fill="none"/><ellipse cx="46" cy="66" rx="28" ry="24" fill="#ff7a3d"/><path d="M50 62L52 34Q64 20 76 34L72 62Z" fill="#ff7a3d"/><path d="M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z" fill="#e8324a"/><ellipse cx="73" cy="50" rx="4" ry="7" fill="#e8324a"/><path d="M32 62q14-10 28 4q-12 18-28-4Z" fill="#ffc53d"/><circle cx="63" cy="33" r="3" fill="#2b1a3f"/><path d="M74 32L88 38L73 43Z" fill="#ffb300"/></svg>Gallo</h1><div class="tools"><button data-l="es" aria-label="Español"><svg viewBox="0 0 60 40"><path fill="#aa151b" d="M0 0h60v40H0z"/><path fill="#f1bf00" d="M0 10h60v20H0z"/></svg>ES</button><button data-l="en" aria-label="English"><svg viewBox="0 0 60 40"><path fill="#012169" d="M0 0h60v40H0z"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="7"/></svg>EN</button><a id="wa" href="#" aria-label="Share on WhatsApp"><svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M16 6.500a9.400 9.400 0 0 0-8 14.300L6.600 25.400l4.800-1.300A9.400 9.400 0 1 0 16 6.500z" fill="none" stroke="#fff" stroke-width="2"/><path d="M12.500 11.300c.5-.3 1.100-.2 1.300.3l1 2.300c.1.4-.6 1-.8 1.400 1 2 2.800 3.500 4.500 4.100l1.300-1.400 2.600 1.200c.2 2-1.500 3-3 2.900-3.500-.4-8-4.800-8.200-8 0-1.400.5-2.200 1.300-2.800z" fill="#fff"/></svg></a></div></div><div class="mute" id="date"></div><div class="rooster" id="bird"><svg  viewBox="0 0 100 100" aria-hidden="true"><path d="M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z" fill="#2f9e8f"/><path d="M40 88v8h-6M54 88v8h8" stroke="#ffb300" stroke-width="3" fill="none"/><ellipse cx="46" cy="66" rx="28" ry="24" fill="#ff7a3d"/><path d="M50 62L52 34Q64 20 76 34L72 62Z" fill="#ff7a3d"/><path d="M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z" fill="#e8324a"/><ellipse cx="73" cy="50" rx="4" ry="7" fill="#e8324a"/><path d="M32 62q14-10 28 4q-12 18-28-4Z" fill="#ffc53d"/><circle cx="63" cy="33" r="3" fill="#2b1a3f"/><path d="M74 32L88 38L73 43Z" fill="#ffb300"/></svg></div>
   <div class="clock" id="clock">--:--</div>
   <p class="center mute" id="next"></p>
   <button class="primary wide" id="night">🌙 Start night mode</button>
@@ -58,6 +72,7 @@ video,.preview{width:100%;border-radius:16px;background:#000;margin:10px 0;max-h
   <h2>Alarms</h2>
   <div id="list"></div>
   <button class="wide" id="add">＋ New alarm</button>
+<div class="card about"><h2>Why Gallo</h2><p>Get up on time, without the endless snooze. A short mission wakes your brain and body, so your day starts when you planned.</p><h2>The missions</h2><p>To stop the alarm you solve, move or go somewhere. Pick the one that gets you out of bed.</p><h2>Keep Gallo open</h2><p><b>Alarms only ring while Gallo stays open.</b> Start night mode, plug in the charger and turn the volume up.</p></div>
 </main>
 
 <main id="tab-sleep" hidden>
@@ -115,7 +130,7 @@ video,.preview{width:100%;border-radius:16px;background:#000;margin:10px 0;max-h
 </div></div>
 
 <div class="overlay" id="ring" hidden><div class="center">
-  <div class="clock" id="ringClock"></div>
+  <div class="rooster crow"><svg  viewBox="0 0 100 100" aria-hidden="true"><path d="M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z" fill="#2f9e8f"/><path d="M40 88v8h-6M54 88v8h8" stroke="#ffb300" stroke-width="3" fill="none"/><ellipse cx="46" cy="66" rx="28" ry="24" fill="#ff7a3d"/><path d="M50 62L52 34Q64 20 76 34L72 62Z" fill="#ff7a3d"/><path d="M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z" fill="#e8324a"/><ellipse cx="73" cy="50" rx="4" ry="7" fill="#e8324a"/><path d="M32 62q14-10 28 4q-12 18-28-4Z" fill="#ffc53d"/><circle cx="63" cy="33" r="3" fill="#2b1a3f"/><path d="M73 30L90 24L75 36ZM74 39L88 45L72 44Z" fill="#ffb300"/></svg></div><div class="clock" id="ringClock"></div>
   <h1 id="ringLabel"></h1>
   <p class="mute" id="ringHint"></p>
   <div id="stage"></div>
@@ -181,7 +196,7 @@ $('list').onclick=e=>{
 function tick(){
   const now=Date.now(),d=new Date(now);
   $('clock').textContent=$('ringClock').textContent=hhmm(d);
-  $('date').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  $('date').textContent=d.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'short'});
   const soon=alarms.filter(a=>a.on).map(a=>a.next).concat(pending.map(p=>p.at)).sort((a,b)=>a-b)[0];
   if(soon){const m=Math.max(1,Math.ceil((soon-now)/60000));$('next').textContent=`Next ring in ${Math.floor(m/60)}h ${m%60}m`}
   else $('next').textContent='No alarm set';
@@ -300,19 +315,21 @@ async function motionPermission(){
   if(D.requestPermission){try{return await D.requestPermission()==='granted'}catch(e){return false}}
   return true;
 }
-function notify(title,body){try{if(Notification.permission==='granted')new Notification(title,{body,silent:true})}catch(e){}}
+function notify(title,body){try{if(Notification.permission==='granted')new Notification(L(title),{body:L(body),silent:true})}catch(e){}}
 $('night').onclick=async()=>{
+  if(document.body.classList.contains('night')){armed=false;lock&&lock.release().catch(()=>{});bedtime(false);return}
   audio();armed=true;
   await motionPermission();
   try{window.Notification&&Notification.requestPermission()}catch(e){}
   await keepAwake();
   const o=audio().createOscillator(),g=ac.createGain();g.gain.value=.15;o.frequency.value=660;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25);
-  $('night').textContent='🌙 Night mode on';
+  bedtime(true);
   $('nightState').textContent=(lock?'Screen will stay on. ':'Turn off auto-lock on your phone. ')+'Keep Gallo open, plug in the charger, volume up.';
 };
 
 /* ---------- ringing ---------- */
 function ring(alarm,opts={}){
+  if(document.body.classList.contains('night'))bedtime(false);
   ringing={alarm,started:Date.now(),snoozes:opts.snoozes||0,test:!!opts.test};
   if(!opts.test)store.set('ringing',{alarm,snoozes:ringing.snoozes});
   $('editor').hidden=$('cam').hidden=$('check').hidden=true;runCleanup();
@@ -343,7 +360,7 @@ function done(){
   silence();
   if(!r.test){
     const log=store.get('log',[]),sn=store.get('snore',null);
-    log.unshift({when:new Date().toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),secs,
+    log.unshift({when:new Date().toLocaleString(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),secs,
       what:`${r.alarm.label||'Alarm'} · ${NAMES[r.alarm.mission]} · snoozes: ${r.snoozes%99}`+(sn?` · snore-like sounds: ${sn.count}`:'')});
     store.set('log',log.slice(0,30));store.set('snore',null);
     if(r.alarm.check){pending.push({type:'check',at:Date.now()+r.alarm.check*60000,alarm:r.alarm});saveAll()}
@@ -393,7 +410,7 @@ const missions={
   },
   typing(level){
     const own=(store.get('goal','')||'').trim();
-    const pool=[...QUOTES].sort(()=>Math.random()-.5);
+    const pool=[...(lang==='es'?QES:QUOTES)].sort(()=>Math.random()-.5);
     const list=(own?[own,...pool]:pool).slice(0,level);let n=0;
     const norm=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').trim();
     $('stage').innerHTML=`<p class="mute" id="prog"></p><div class="quote" id="q"></div><input id="a" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Type the sentence"><p class="mute" id="fb"></p>`;
@@ -537,8 +554,8 @@ function register(type){
 }
 function read(){
   Object.assign(draft,{time:$('eTime').value||'07:00',label:$('eLabel').value.trim(),mission:$('eMission').value,level:+$('eLevel').value,sound:$('eSound').value,ramp:+$('eRamp').value,snooze:+$('eSnooze').value,check:+$('eCheck').value});
-  if(draft.mission==='photo'&&!draft.photo){alert('Register the photo first.');return false}
-  if(draft.mission==='code'&&!draft.code){alert('Scan the item first.');return false}
+  if(draft.mission==='photo'&&!draft.photo){alert(L('Register the photo first.'));return false}
+  if(draft.mission==='code'&&!draft.code){alert(L('Scan the item first.'));return false}
   return true;
 }
 $('save').onclick=()=>{
@@ -546,11 +563,11 @@ $('save').onclick=()=>{
   draft.on=true;draft.next=nextTime(draft);
   alarms=alarms.filter(a=>a.id!==draft.id).concat(draft);
   pending=pending.filter(p=>p.alarm.id!==draft.id);
-  if(!saveAll())alert('This browser is not saving data. The alarm works only until you close the page.');
+  if(!saveAll())alert(L('This browser is not saving data. The alarm works only until you close the page.'));
   $('editor').hidden=true;render();
 };
 $('test').onclick=()=>{if(read())ring(JSON.parse(JSON.stringify(draft)),{test:true})};
-$('del').onclick=()=>{if(!confirm('Delete this alarm?'))return;alarms=alarms.filter(a=>a.id!==draft.id);pending=pending.filter(p=>p.alarm.id!==draft.id);saveAll();$('editor').hidden=true;render()};
+$('del').onclick=()=>{if(!confirm(L('Delete this alarm?')))return;alarms=alarms.filter(a=>a.id!==draft.id);pending=pending.filter(p=>p.alarm.id!==draft.id);saveAll();$('editor').hidden=true;render()};
 $('add').onclick=()=>edit();
 $('cancel').onclick=()=>$('editor').hidden=true;
 $('bedtime').value=store.get('bed','');
@@ -561,10 +578,42 @@ document.querySelector('nav').onclick=e=>{
   ['alarms','sleep','log'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);scrollTo(0,0);
 };
 window.addEventListener('beforeunload',e=>{if(ringing&&!ringing.test){e.preventDefault();e.returnValue=''}});
+/* ---------- language, sharing ---------- */
+let lang=store.get('lang','en');
+const ES={"Sleep": "Sueño", "Alarms": "Alarmas", "Log": "Diario", "Alarm": "Alarma", "Start night mode": "Activar modo noche", "🌙 Start night mode": "🌙 Activar modo noche", "🌙 Night mode on · tap to stop": "🌙 Modo noche activo · toca para salir", "Tap before sleeping so sound, sensors and screen stay ready.": "Tócalo antes de dormir para dejar listos el sonido, los sensores y la pantalla.", "＋ New alarm": "＋ Nueva alarma", "No alarms yet.": "Todavía no hay alarmas.", "No alarm set": "Sin alarma activa", "Once": "Una vez", "Bedtime reminder": "Aviso para acostarse", "Works while Gallo is open. Leave empty to turn off.": "Funciona con Gallo abierto. Déjalo vacío para desactivarlo.", "Sleep sounds": "Sonidos para dormir", "Rain": "Lluvia", "White": "Blanco", "Deep": "Grave", "Waves": "Olas", "Volume": "Volumen", "Stop after": "Parar tras", "15 minutes": "15 minutos", "30 minutes": "30 minutos", "1 hour": "1 hora", "Until the alarm": "Hasta la alarma", "Stop sound": "Parar sonido", "Snore tracking": "Registro de ronquidos", "Listens through the microphone and counts snore-like noises. Audio is never recorded or sent. It is a rough estimate, not a medical test.": "Escucha por el micrófono y cuenta ruidos parecidos a ronquidos. El audio no se graba ni se envía. Es una estimación, no una prueba médica.", "Start listening": "Empezar a escuchar", "Stop listening": "Dejar de escuchar", "Paused while a sleep sound plays.": "En pausa mientras suena un sonido.", "Microphone not available. Allow it, and open Gallo from an https address.": "Micrófono no disponible. Permítelo y abre Gallo desde una dirección https.", "Wake-up log": "Diario de despertares", "Your wake-ups will show here.": "Tus despertares aparecerán aquí.", "Name": "Nombre", "Work, gym...": "Trabajo, gimnasio...", "Time": "Hora", "Repeat (none = once)": "Repetir (ninguno = una vez)", "Mission to turn it off": "Misión para apagarla", "🧮 Math problems": "🧮 Cálculos", "🧠 Memory tiles": "🧠 Memoria", "⌨️ Typing": "⌨️ Escribir", "📳 Shake the phone": "📳 Agitar el móvil", "🚶 Walk steps": "🚶 Dar pasos", "🏋️ Squats": "🏋️ Sentadillas", "📷 Photo of a spot": "📷 Foto de un lugar", "🔳 Scan barcode / QR": "🔳 Escanear código / QR", "Math": "Cálculo", "Memory": "Memoria", "Typing": "Escribir", "Shake": "Agitar", "Steps": "Pasos", "Squats": "Sentadillas", "Photo": "Foto", "Barcode": "Código", "Difficulty": "Dificultad", "Easy": "Fácil", "Medium": "Media", "Hard": "Difícil", "Sound": "Sonido", "Siren": "Sirena", "Klaxon": "Bocina", "Sharp beeps": "Pitidos", "Rooster": "Gallo", "Volume ramp": "Subida de volumen", "Full blast at once": "A tope desde el inicio", "Rise over 30 seconds": "Sube en 30 segundos", "Snoozes allowed (5 min each)": "Repeticiones (de 5 min)", "None": "Ninguna", "Wake-up check after dismissing": "Comprobar que sigues despierto", "Off": "No", "3 minutes": "3 minutos", "5 minutes": "5 minutos", "10 minutes": "10 minutos", "Save alarm": "Guardar alarma", "▶ Test it now": "▶ Probar ahora", "Delete": "Borrar", "Cancel": "Cancelar", "Still awake?": "¿Sigues despierto?", "Confirm before the countdown ends or the alarm comes back.": "Confirma antes de que acabe la cuenta o volverá la alarma.", "I'm up ☀️": "Estoy en pie ☀️", "Set it up": "Configuración", "Wake up!": "¡Despierta!", "End test": "Terminar prueba", "Check": "Comprobar", "Answer": "Respuesta", "Check for a typo": "Revisa si hay una errata", "Shake it hard!": "¡Agita con fuerza!", "Walk with the phone in your hand": "Camina con el móvil en la mano", "Hold the phone to your chest and squat": "Sujeta el móvil al pecho y haz sentadillas", "Not working? Do hard math instead": "¿No funciona? Haz cálculos difíciles", "Go to your spot and match this photo": "Ve a tu sitio y repite esta foto", "Take photo": "Hacer foto", "Go and scan your registered item": "Ve a escanear tu objeto", "Looking...": "Buscando...", "That is a different item.": "Ese es otro objeto.", "📷 Register photo of the spot": "📷 Guardar foto del lugar", "🔳 Scan the item to register": "🔳 Escanear el objeto", "Your own goal sentence (optional)": "Tu propia frase de objetivo (opcional)", "Save this view": "Guardar esta vista", "Pick a detailed spot away from your bed: the sink, the coffee machine.": "Elige un lugar con detalle lejos de la cama: el lavabo, la cafetera.", "Point at the barcode on your toothpaste or shampoo.": "Apunta al código de la pasta de dientes o el champú.", "Too plain or too dark. Choose a spot with more detail.": "Demasiado liso u oscuro. Elige un sitio con más detalle.", "Camera or scanner not available. Allow the camera and open Gallo from an https address.": "Cámara o escáner no disponible. Permite la cámara y abre Gallo desde https.", "Register the photo first.": "Primero guarda la foto.", "Scan the item first.": "Primero escanea el objeto.", "Delete this alarm?": "¿Borrar esta alarma?", "This browser is not saving data. The alarm works only until you close the page.": "Este navegador no guarda datos. La alarma solo funciona hasta cerrar la página.", "Bedtime 🌙": "Hora de dormir 🌙", "Time to wind down.": "Toca relajarse.", "Missed alarm": "Alarma perdida", "Open Gallo and confirm.": "Abre Gallo y confirma.", "Open Gallo and finish your mission.": "Abre Gallo y completa tu misión.", "Motion sensor access was refused.": "Acceso al sensor de movimiento denegado.", "No reference photo saved.": "No hay foto guardada.", "Camera not available.": "Cámara no disponible.", "No barcode saved.": "No hay código guardado.", "Scanner not available.": "Escáner no disponible.", "This device sends no motion data.": "Este dispositivo no envía datos de movimiento.", "Switched mission.": "Misión cambiada.", "Why Gallo": "Por qué Gallo", "Get up on time, without the endless snooze. A short mission wakes your brain and body, so your day starts when you planned.": "Levántate a tu hora, sin posponer una y otra vez. Una misión corta despierta mente y cuerpo, y tu día empieza cuando querías.", "The missions": "Las misiones", "To stop the alarm you solve, move or go somewhere. Pick the one that gets you out of bed.": "Para parar la alarma tienes que resolver, moverte o ir a un sitio. Elige la que te saque de la cama.", "Keep Gallo open": "Deja Gallo abierto", "Alarms only ring while Gallo stays open.": "Las alarmas solo suenan con Gallo abierto.", "Start night mode, plug in the charger and turn the volume up.": "Activa el modo noche, enchufa el cargador y sube el volumen."},PAT=[["^Next ring in (.*)$", "Suena en $1"], ["^Start mission: (.*)$", "Empezar misión: $T"], ["^Snooze 5 min \\((\\d+) left\\)$", "Posponer 5 min (quedan $1)"], ["^Problem (\\d+) of (\\d+)$", "Problema $1 de $2"], ["^Round (\\d+) of (\\d+): memorise.*$", "Ronda $1 de $2: memoriza las casillas naranjas"], ["^Round (\\d+) of (\\d+): tap them$", "Ronda $1 de $2: tócalas"], ["^Sentence (\\d+) of (\\d+), typed exactly$", "Frase $1 de $2, escrita exactamente"], ["^(\\d+)s to get up$", "$1 s en levantarte"], ["^of (\\d+)$", "de $1"], ["^snoozes: (\\d+)$", "repeticiones: $1"], ["^snore-like sounds: (\\d+)$", "ronquidos: $1"], ["^(\\d+) snore-like sounds$", "$1 ronquidos"], ["^latest (.*)$", "último $1"], ["^Saved code: (.*)$", "Código guardado: $1"], ["^Not a match yet \\((\\d+)%\\).*$", "Aún no coincide ($1%). Mismo sitio, mismo ángulo, con luz."], ["^(.*) did not ring because.*$", "La alarma de las $1 no sonó porque Gallo estaba cerrado o en reposo."], ["^(.*) Solve these instead\\.$", "$T Resuelve esto."], ["^(Screen will stay on\\. |Turn off auto-lock).*$", "Deja Gallo abierto, enchufa el cargador y sube el volumen."]].map(([r,o])=>[new RegExp(r),o]),DAY={Su:'Do',Mo:'Lu',Tu:'Ma',We:'Mi',Th:'Ju',Fr:'Vi',Sa:'Sá'},QES=["Me levanto de la cama ahora y empiezo mi día.", "Cada pequeña mañana construye la vida que quiero.", "Mi yo del futuro me agradecerá levantarme hoy.", "El botón de posponer nunca ha cumplido una meta.", "Pies al suelo, persianas arriba y un vaso de agua.", "Hoy cuenta, y estoy despierto para aprovecharlo."];
+function L(src){
+  if(lang!=='es')return src;
+  const k=src.trim();if(!k)return src;
+  if(ES[k])return src.replace(k,()=>ES[k]);
+  if(/^(Su|Mo|Tu|We|Th|Fr|Sa)( (Su|Mo|Tu|We|Th|Fr|Sa))*$/.test(k))return src.replace(k,k.split(' ').map(d=>DAY[d]).join(' '));
+  if(k.includes(' · '))return k.split(' · ').map(L).join(' · ');
+  for(const [r,o] of PAT){const m=k.match(r);if(m)return o.replace('$T',()=>L(m[1])).replace(/\$(\d)/g,(_,i)=>m[i])}
+  return src;
+}
+const loc=()=>lang==='es'?'es-ES':'en-GB';
+function tr(n){
+  if(n.nodeType===3){if(!n.parentNode||n.parentNode.closest('script,style,.tools'))return;if(n.data!==n._out)n._src=n.data;n._out=L(n._src);if(n.data!==n._out)n.data=n._out;return}
+  if(n.nodeType!==1)return;
+  for(const a of ['placeholder','aria-label'])if(n.hasAttribute(a)&&!n.closest('.tools')){const k='_'+a;n[k]=n[k]||n.getAttribute(a);n.setAttribute(a,L(n[k]))}
+  n.childNodes.forEach(tr);
+}
+new MutationObserver(l=>l.forEach(m=>m.type==='characterData'?tr(m.target):m.addedNodes.forEach(tr))).observe(document.body,{subtree:true,childList:true,characterData:true});
+function setLang(v){
+  lang=v;store.set('lang',v);document.documentElement.lang=v;tr(document.body);
+  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===v));
+  const phone=/android|iphone|ipad|ipod/i.test(navigator.userAgent),a=$('wa');
+  a.href=(phone?'whatsapp://send?text=':'https://web.whatsapp.com/send?text=')+encodeURIComponent((v==='es'?'Prueba Gallo, el despertador que sí te levanta 🐓 ':'Try Gallo, the alarm that gets you out of bed 🐓 ')+'https://easylandx.github.io/gallo/');
+  if(!phone){a.target='_blank';a.rel='noopener'}
+  tick();
+}
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+const BIRD={"sleep": "<svg  viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path d=\"M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z\" fill=\"#2f9e8f\"/><path d=\"M40 88v8h-6M54 88v8h8\" stroke=\"#ffb300\" stroke-width=\"3\" fill=\"none\"/><ellipse cx=\"46\" cy=\"66\" rx=\"28\" ry=\"24\" fill=\"#ff7a3d\"/><path d=\"M50 62L52 34Q64 20 76 34L72 62Z\" fill=\"#ff7a3d\"/><path d=\"M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z\" fill=\"#e8324a\"/><ellipse cx=\"73\" cy=\"50\" rx=\"4\" ry=\"7\" fill=\"#e8324a\"/><path d=\"M32 62q14-10 28 4q-12 18-28-4Z\" fill=\"#ffc53d\"/><path d=\"M59 33q4 4 8 0\" stroke=\"#2b1a3f\" stroke-width=\"2\" fill=\"none\"/><path d=\"M74 32L88 38L73 43Z\" fill=\"#ffb300\"/><text x=\"76\" y=\"22\" font-size=\"14\" font-weight=\"bold\" fill=\"#8a7bd8\">z z</text></svg>", "awake": "<svg  viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path d=\"M30 62Q4 56 10 22Q22 40 34 44Q18 24 26 10Q40 28 44 50Z\" fill=\"#2f9e8f\"/><path d=\"M40 88v8h-6M54 88v8h8\" stroke=\"#ffb300\" stroke-width=\"3\" fill=\"none\"/><ellipse cx=\"46\" cy=\"66\" rx=\"28\" ry=\"24\" fill=\"#ff7a3d\"/><path d=\"M50 62L52 34Q64 20 76 34L72 62Z\" fill=\"#ff7a3d\"/><path d=\"M52 25q-2-14 8-9q4-10 10 0q10-3 4 13Z\" fill=\"#e8324a\"/><ellipse cx=\"73\" cy=\"50\" rx=\"4\" ry=\"7\" fill=\"#e8324a\"/><path d=\"M32 62q14-10 28 4q-12 18-28-4Z\" fill=\"#ffc53d\"/><circle cx=\"63\" cy=\"33\" r=\"3\" fill=\"#2b1a3f\"/><path d=\"M74 32L88 38L73 43Z\" fill=\"#ffb300\"/></svg>"};
+function bedtime(on){document.body.classList.toggle('night',on);$('bird').innerHTML=BIRD[on?'sleep':'awake'];$('night').textContent=on?'🌙 Night mode on · tap to stop':'🌙 Start night mode'}
 
-render();
+render();setLang(lang);
 /* Reloading does not escape a ringing alarm. */
 const was=store.get('ringing',null);if(was)ring(was.alarm,{snoozes:was.snoozes});
 </script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
